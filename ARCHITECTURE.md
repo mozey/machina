@@ -1,9 +1,11 @@
-[electronjs](https://www.electronjs.org/) to create a cross platform app
+[Go](https://go.dev/) single binary application
 
-[svelte](https://svelte.dev/) for UI written in TypeScript 
+[Wails](https://wails.io/) for cross-platform support
 
-[SQLite](https://www.sqlite.org/index.html) for local app data
+[Svelte](https://svelte.dev/) for UI written in [TypeScript](https://www.typescriptlang.org/)
 
-Generate SVG keymap, have a look at [brianoverby/OrthoKeymapSVG](https://github.com/brianoverby/OrthoKeymapSVG)?
+[Tailwind CSS](https://tailwindcss.com/) with [daisyUI](https://daisyui.com/) for styling
 
+[Deno](https://deno.com/) and [esbuild](https://esbuild.github.io/) to compile the Svelte app (no Node.js or npm)
 
+[SQLite](https://www.sqlite.org/index.html) for local app data, stored in a `machina.db` file created next to the executable
