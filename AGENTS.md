@@ -1,5 +1,11 @@
 # Agent Instructions
 
+## Scope
+
+- Ignore the contents of the `_excluded` directory unless it is specifically
+  mentioned in the request. Do not read, search, or modify files under
+  `_excluded` unless instructed to.
+
 ## Implementation plans
 
 Implementation plans live in `spec/`, one markdown file per feature, named
