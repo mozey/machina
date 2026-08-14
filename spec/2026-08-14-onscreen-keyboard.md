@@ -21,7 +21,9 @@ We considered auto-detecting the user's keyboard layout and generating the
 virtual keyboard from it. Rejected for three reasons:
 
 1. **Physical geometry is not detectable.** No web API exposes ANSI vs ISO vs
-   JIS, key widths, stagger, or Enter shape. Geometry *must* be data.
+   JIS, key widths, stagger, or Enter shape. Geometry *must* be data. (The
+   backend being Go does not change this — see "Native detection" in
+   Deviations & notes.)
 2. **The teaching method is about physical keys, not characters.** Finger
    assignment is a property of the *physical* key, which is layout-independent.
 3. **The only truly variable thing is the cap label** (e.g. `A` vs `Q` on
@@ -112,6 +114,28 @@ Manual checks (Step 7):
 
 ## Deviations & notes
 
+- **Native detection does not rescue layout detection.** The backend is Go, but
+  the Wails native surface cannot detect physical keyboard geometry either.
+  What native APIs can expose, at best, is a coarse *classification*:
+  - macOS: `LMGetKbdType()` / `TISCopyCurrentKeyboardLayoutInputSource()` can
+    report ANSI / ISO / JIS — a software setting that usually (not always)
+    matches the hardware.
+  - Windows: `GetKeyboardLayoutName()` / `MapVirtualKeyEx()` expose the
+    *logical* (language) layout, not physical geometry; classification is
+    heuristic at best.
+  - Linux: X11 `xkb` geometry (`XkbGetGeometry()`) does describe per-key
+    widths/shapes, but it is hand-authored model data keyed to a keyboard
+    model, not a live hardware query — and it is X11-only (absent on Wayland,
+    macOS, Windows).
+
+  None of these expose key widths (e.g. 2.25u Enter, 2u Backspace, 6.25u
+  space), row stagger, or Enter shape. So detection would only collapse to a
+  small ANSI/ISO/JIS enum and still require hardcoded geometry per choice —
+  and even that classification is unreliable across the target matrix. Since
+  `KeyboardEvent.code` already identifies the physical key for highlighting,
+  rendering geometry stays hardcoded data. Do not add a Wails native binding
+  to auto-detect the layout; it buys at most a guess at ANSI/ISO/JIS, while the
+  geometry that drives rendering remains data regardless.
 - A complete runnable app (Wails project, Deno + esbuild Svelte build pipeline,
   the typing exercise itself) is deliberately out of scope for this plan. This
   plan only delivers the framework-agnostic keyboard model and the Svelte
