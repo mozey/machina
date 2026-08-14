@@ -17,8 +17,8 @@ The stack is fixed by `ARCHITECTURE.md`:
 - [Wails](https://wails.io/) for cross-platform desktop
 - [Svelte](https://svelte.dev/) 5 + TypeScript
 - [Tailwind CSS](https://tailwindcss.com/) + [daisyUI](https://daisyui.com/)
-- [Deno](https://deno.com/) + [esbuild](https://esbuild.github.io/) to build the
-  Svelte app — **no Node.js or npm anywhere**
+- [Deno](https://deno.com/) + [Vite](https://vite.dev/) to build the Svelte
+  app — **no Node.js or npm anywhere**
 - [SQLite](https://www.sqlite.org/) stored in `machina.db`, created next to the
   executable
 
@@ -29,26 +29,47 @@ The stack is fixed by `ARCHITECTURE.md`:
   for a **Taskfile**-driven build system (`wails3 task`, `Taskfile.yml`,
   `build/config.yml`) and a cleaner `wails3` CLI. Rejected v2: it is the legacy
   path and would leave us migrating shortly after scaffolding.
-- **Deno + esbuild + Tailwind standalone, no npm/Vite.** Wails treats the
-  frontend as a black box that must emit a static bundle to `frontend/dist/`; it
-  does not require Node. The default `svelte` template ships `package.json` +
-  Vite, which we replace. Rejected npm/Vite: violates the no-Node constraint.
-- **Dev mode = esbuild watch + static serve, production-first.** Chosen over
-  Vite HMR (which would require Node). There is no Svelte HMR; a frontend change
-  triggers a rebuild + webview reload. See Deviations & notes for the exact
-  dev-mode mechanism and a fallback.
+- **Deno runs Vite; npm packages are fetched via Deno's `npm:` protocol.** Vite
+  7 is a plain JS tool that runs under the Deno runtime, so the no-Node
+  constraint is satisfied while keeping the standard Svelte/Vite toolchain —
+  including **Svelte HMR** and **hot CSS reload** via `@sveltejs/vite-plugin-svelte`.
+  The Wails v3 `svelte` template already ships a `package.json` + Vite setup; we
+  replace `package.json` with `deno.json` and let Deno drive the same Vite config.
+  Rejected esbuild-by-hand: it gives no HMR and reinvents what Vite already does.
+  Rejected "Vite requires Node": false as of Vite 7 (Fresh 2 runs Vite 7 under
+  Deno for the same reason).
+- **Dev mode = Vite dev server with Svelte HMR.** A frontend change hot-swaps the
+  component (or hot-reloads CSS) without a full webview reload. See Deviations &
+  notes for the exact dev-mode mechanism and a fallback.
+- **Tailwind v4 + daisyUI v5 via `@tailwindcss/vite` and the `@plugin "daisyui"`
+  CSS directive.** Chosen over the Tailwind standalone binary + daisyUI `.mjs`
+  plugin: the Vite plugin integrates Tailwind into the module graph, so it
+  participates in HMR and needs no pre-downloaded native binary.
 - **`modernc.org/sqlite` (pure Go) over `mattn/go-sqlite3`.** Rejected CGO:
   `mattn/go-sqlite3` requires a C toolchain and breaks the "single static binary,
   cross-compile from one host" story. We only need basic SQLite features.
-- **Svelte 5 (latest), compiled with `npm:svelte/compiler` in Deno.** The
-  compiler is a build-time dependency fetched by Deno via the `npm:` protocol —
-  this is not a Node toolchain, only a JS library Deno imports.
+- **Svelte 5 (latest), compiled by `@sveltejs/vite-plugin-svelte`, which pulls
+  `svelte/compiler` via `npm:svelte`.** The compiler is a build-time JS library
+  fetched by Deno through the `npm:` protocol — this is not a Node toolchain.
 - **Wails-generated bindings import `/wails/runtime.js`** (a root-relative URL
-  served by Wails at runtime), so esbuild must leave that specifier external
-  rather than try to bundle it. No `@wailsio/runtime` npm package is needed for
-  basic service calls.
+  served by Wails at runtime), so the bundler must leave that specifier external
+  rather than try to bundle it. Under Vite this is `build.rollupOptions.external`
+  (or whatever the scaffold's own `vite.config.ts` already does). No
+  `@wailsio/runtime` npm package is needed for basic service calls.
 - **Go module path `machina`.** Local, unpublished; adjust later if the project
   is hosted.
+
+### Known risk to verify during implementation
+
+The one non-obvious part is `@sveltejs/vite-plugin-svelte` running under Deno.
+The plugin is pure JS (it uses `svelte/compiler`, `magic-string`, `vitefu`), and
+Fresh 2 already proves Vite plugins run under Deno, but Svelte's plugin has not
+been as widely exercised there as Fresh's own. Step 2/3 must therefore be
+verified by actually running `deno task dev` and confirming a `.svelte` edit
+hot-swaps. If the plugin cannot be made to run under Deno, the fallback is the
+esbuild approach described in the original version of this plan — but do not
+fall back silently; record the exact failure under Deviations & notes and stop
+to confirm with the user.
 
 ### Relationship to the on-screen keyboard plan
 
@@ -61,8 +82,9 @@ drops its modules under `frontend/src/lib/keyboard/`.
 
 ## Constraints
 
-- No Node.js or npm in any build or dev path. Frontend tooling is Deno + esbuild
-  + the Tailwind standalone binary + daisyUI's `.mjs` plugin.
+- No Node.js or npm in any build or dev path. Frontend tooling is Deno + Vite
+  + `@sveltejs/vite-plugin-svelte` + `@tailwindcss/vite` + daisyUI. No esbuild
+  build script, no Tailwind standalone binary, no daisyUI `.mjs` downloader.
 - Wails v3, Svelte 5, Tailwind v4, daisyUI v5.
 - `modernc.org/sqlite`, CGO disabled. SQLite file is `machina.db` next to the
   executable.
@@ -88,115 +110,124 @@ present), `Taskfile.yml`, `build/`, and `frontend/`. Do **not** copy the
 template's `README.md` or `.gitignore`; the existing `README.md` stays and
 `.gitignore` is created in Step 7.
 
+Keep the scaffold's `frontend/vite.config.ts`, `frontend/index.html`, and Svelte
+source (`frontend/src/`) — they are the starting point that Steps 2–4 adapt.
+Also keep `frontend/tsconfig.json` if the template ships one (Vite/Deno will use
+it for editor tooling; it does not require Node).
+
 Verify: `wails3 task --list` lists the build/package/dev/run tasks.
 
-### Step 2 — Replace the Node frontend tooling with `frontend/deno.json`
+### Step 2 — Replace Node/npm with `frontend/deno.json`
 
-Delete `frontend/package.json`, `frontend/package-lock.json` (if present),
-`frontend/node_modules/` (if present), `frontend/vite.config.ts`, and
-`frontend/tsconfig.json`.
+Delete `frontend/package.json`, `frontend/package-lock.json` (if present), and
+`frontend/node_modules/` (if present). Keep `frontend/vite.config.ts`.
 
-Create `frontend/deno.json` with tasks:
+Create `frontend/deno.json` that maps the template's npm dependencies to Deno
+`npm:` specifiers and defines the tasks:
 
 ```json
 {
+  "nodeModulesDir": "manual",
   "tasks": {
-    "build": "deno run -A build.ts",
-    "dev": "deno run -A build.ts --serve",
+    "dev": "vite",
+    "build": "vite build",
     "test": "deno test --allow-read"
+  },
+  "imports": {
+    "svelte": "npm:svelte@^5",
+    "@sveltejs/vite-plugin-svelte": "npm:@sveltejs/vite-plugin-svelte@^6",
+    "vite": "npm:vite@^7",
+    "@tailwindcss/vite": "npm:@tailwindcss/vite@^4",
+    "tailwindcss": "npm:tailwindcss@^4",
+    "daisyui": "npm:daisyui@^5"
+  },
+  "compilerOptions": {
+    "types": ["vite/client"]
   }
 }
 ```
 
-`test` intentionally matches the on-screen keyboard plan so its `deno test`
-workflow keeps working. (`-A` is acceptable here: `build.ts` is a trusted local
-script that runs the Tailwind binary and esbuild.)
+Notes:
 
-Verify: `cd frontend && deno task --list` shows `build`, `dev`, `test`.
+- `nodeModulesDir: "manual"` + `deno install` materializes a `node_modules/`
+  tree so Vite and its plugins can perform their internal Node-style resolution
+  (this is the pattern Fresh 2 uses to run Vite under Deno).
+- `test` intentionally matches the on-screen keyboard plan so its `deno test`
+  workflow keeps working.
+- Pin these caret ranges at implementation time to exact resolved versions
+  (run `deno install` then `deno info`), and record the exact versions in
+  Deviations & notes. Do not use `latest`.
 
-### Step 3 — Svelte 5 source + esbuild build script
+Verify: `cd frontend && deno install` succeeds (creates `deno.lock` and
+`node_modules/`), and `deno task --list` shows `build`, `dev`, `test`.
 
-Create the minimal frontend that proves the whole stack end-to-end:
+### Step 3 — Svelte 5 source + `vite.config.ts`
 
-- `frontend/src/main.ts` — mounts `App.svelte` into `#app`.
+Keep the scaffold's `frontend/index.html` and `frontend/src/`, adapting them to
+Svelte 5 and the Vite module graph:
+
+- `frontend/index.html` — `<html><body><div id="app"></div>` plus `<script
+  type="module" src="/src/main.ts">`. Remove any manual `<link>` to a stylesheet
+  (Vite injects CSS from the module graph).
+- `frontend/src/main.ts` — imports the stylesheet and mounts `App.svelte` into
+  `#app` using Svelte 5's `mount` API:
+
+```ts
+import "./styles/input.css";
+import App from "./App.svelte";
+import { mount } from "svelte";
+
+const app = mount(App, { target: document.getElementById("app")! });
+export default app;
+```
+
 - `frontend/src/App.svelte` — renders the app title and, on mount, calls a Go
   service (`AppService.SchemaVersion()`) and displays the returned string. This
   proves Svelte → bindings → Go → SQLite → UI.
-- `frontend/index.html` — `<html><body><div id="app"></div>` plus `<script
-  type="module" src="./main.js">` and `<link rel="stylesheet"
-  href="./index.css">`.
-- `frontend/build.ts` — bundles `src/main.ts` with esbuild using a small Svelte
-  plugin. The plugin calls `compile(source, { filename, generate: "client",
-  dev, css: "external" })` from `npm:svelte@^5/compiler`, returns `js.code` as
-  the module, collects each component's `css.code`, and writes the concatenated
-  CSS to `dist/svelte.css`. Import esbuild as `npm:esbuild@^0.24`. Set
-  `platform: "browser"` and `external: ["/wails/runtime.js"]` so the
-  Wails-served runtime import is left alone. Finally copy `index.html` into
-  `dist/`.
 
-Sketch of the plugin (illustrative only):
+Confirm `frontend/vite.config.ts` registers the Svelte and Tailwind plugins and
+preserves the Wails runtime external. It should end up equivalent to:
 
 ```ts
-import * as esbuild from "npm:esbuild@^0.24";
-import { compile } from "npm:svelte@^5/compiler";
+import { defineConfig } from "vite";
+import { svelte } from "@sveltejs/vite-plugin-svelte";
+import tailwindcss from "@tailwindcss/vite";
 
-const cssByPath = new Map<string, string>();
-const sveltePlugin = {
-  name: "svelte",
-  setup(build: esbuild.PluginBuild) {
-    build.onLoad({ filter: /\.svelte$/ }, (args) => {
-      const source = Deno.readTextFileSync(args.path);
-      const { js, css } = compile(source, {
-        filename: args.path,
-        generate: "client",
-        dev: isDev,
-        css: "external",
-      });
-      if (css?.code) cssByPath.set(args.path, css.code);
-      return { contents: js.code, loader: "js", watchFiles: [args.path] };
-    });
+export default defineConfig({
+  plugins: [svelte(), tailwindcss()],
+  server: { port: 9245, strictPort: true }, // see Step 8
+  build: {
+    rollupOptions: {
+      external: ["/wails/runtime.js"],
+    },
   },
-};
+});
 ```
 
-Verify: `cd frontend && deno task build` succeeds and produces
-`frontend/dist/index.html`, `frontend/dist/main.js`, and
-`frontend/dist/svelte.css`.
+If the scaffold's `vite.config.ts` already handles `/wails/runtime.js` another
+way (e.g. an alias or plugin), keep that instead of the `external` above — the
+requirement is only that the root-relative `/wails/runtime.js` import survives
+the build untouched.
 
-### Step 4 — Tailwind standalone + daisyUI CSS pipeline
+Verify: `cd frontend && deno task build` succeeds and produces `frontend/dist/`.
 
-Add a Deno script `frontend/scripts/fetch-css-tools.ts` that, once, downloads
-into `frontend/.tools/`:
-
-- the Tailwind **standalone** binary for the host OS/arch (use `Deno.build.os`
-  and `Deno.build.arch` to pick the right asset from
-  `github.com/tailwindlabs/tailwindcss/releases`), pinned to a specific Tailwind
-  v4 version;
-- `daisyui.mjs` and `daisyui-theme.mjs` from
-  `github.com/saadeghi/daisyui/releases`, pinned to a specific daisyUI v5
-  version.
-
-Pin exact versions in the script (do not use `latest`) for reproducible builds,
-and record the chosen versions in Deviations & notes.
+### Step 4 — Tailwind v4 + daisyUI v5 via Vite plugins
 
 Create `frontend/src/styles/input.css`:
 
 ```css
 @import "tailwindcss";
-@source "../**/*.{svelte,ts,html}";
-@source not "./.tools/*";
-@source not "./daisyui{,*}.mjs";
-@plugin "./.tools/daisyui.mjs";
+@plugin "daisyui";
 ```
 
-Wire the CSS build into `build.ts` (and the `--serve`/watch path): invoke the
-downloaded Tailwind binary as `./.tools/tailwindcss -i src/styles/input.css -o
-dist/index.css` (from `frontend/`) before/alongside the esbuild bundle. `build.ts`
-should run `scripts/fetch-css-tools.ts` first if `.tools/` is missing.
+The `@tailwindcss/vite` plugin registered in `vite.config.ts` processes this
+stylesheet from the module graph (imported by `src/main.ts`), and Tailwind v4's
+Vite plugin auto-detects content sources from the build graph — no `@source`
+directives and no standalone binary are needed.
 
-Verify: after `deno task build`, `frontend/dist/index.css` exists and contains a
-compiled daisyUI class rule (e.g. `grep -c '\.btn' frontend/dist/index.css` is
-non-zero).
+Verify: after `deno task build`, the emitted CSS bundle (under
+`frontend/dist/assets/`) contains a compiled daisyUI class rule (e.g.
+`grep -r '\.btn' frontend/dist/assets/` matches).
 
 ### Step 5 — Point the Wails Taskfile at Deno instead of npm/Vite
 
@@ -205,17 +236,17 @@ use Deno. Locate the generated `install:frontend:deps`, `build:frontend`, and
 `dev:frontend` tasks (names may vary slightly in the svelte template) and
 replace their `npm`/`vite` commands:
 
-- deps/install → `cd frontend && deno run -A scripts/fetch-css-tools.ts` (or a
-  no-op if already fetched) and `deno cache build.ts`.
-- build → `cd frontend && deno task build`.
-- dev → `cd frontend && deno task dev` (esbuild serve; see Step 8 / Deviations).
+- deps/install → `cd frontend && deno install` (creates `node_modules/` and
+  `deno.lock`; no-op if already installed).
+- build → `cd frontend && deno task build` (runs `vite build`).
+- dev → `cd frontend && deno task dev` (runs `vite`).
 
 In `build/config.yml`, update `dev_mode.executes` so the frontend steps call the
 Deno tasks above instead of `npm install` / Vite, and keep the `go mod tidy`,
 `wails3 task build`, and `wails3 task run` steps.
 
-Verify: `wails3 build` now invokes the Deno/esbuild/Tailwind frontend build
-rather than npm (confirm no `npm`/`vite` invocation appears in its output).
+Verify: `wails3 build` now invokes the Deno/Vite frontend build rather than npm
+(confirm no `npm`/`vite` Node invocation appears in its output; `deno` does).
 
 ### Step 6 — Go backend: SQLite store + a service method + embed
 
@@ -271,7 +302,7 @@ bin/
 .task/
 frontend/dist/
 frontend/bindings/
-frontend/.tools/
+frontend/node_modules/
 node_modules/
 machina.db
 *.db-wal
@@ -280,10 +311,10 @@ machina.db
 
 Keep `frontend/dist/.gitkeep` tracked (force-add it if necessary, e.g.
 `git add -f frontend/dist/.gitkeep`), since the embed target must exist in a
-fresh clone.
+fresh clone. Track `frontend/deno.lock` (it is the lockfile, not an artifact).
 
 Verify: `git --no-optional-locks status` shows no generated files under `bin/`,
-`frontend/dist/`, `frontend/bindings/`, or `frontend/.tools/`.
+`frontend/dist/`, `frontend/bindings/`, or `frontend/node_modules/`.
 
 ### Step 8 — End-to-end smoke test + dev mode
 
@@ -292,10 +323,10 @@ daisyUI styling is applied, the Go service call renders a value, and
 `machina.db` appears next to the binary.
 
 Dev (best-effort; see Deviations & notes): `wails3 dev`. `frontend:dev:build`
-runs `deno task dev`, which uses esbuild's watch/serve mode bound to
-`127.0.0.1:9245` (the `WAILS_VITE_PORT` default) serving `frontend/dist/`, with
-the Tailwind binary in `--watch`. Confirm a frontend edit triggers a rebuild and
-webview reload. If `wails3 dev` cannot cleanly point the webview at the esbuild
+runs `deno task dev`, i.e. Vite's dev server with HMR, bound to port `9245`
+(matching Wails v3's `WAILS_VITE_PORT` default). Confirm a `.svelte` edit
+hot-swaps the component in the webview without a full reload, and a CSS edit
+hot-reloads styles. If `wails3 dev` cannot cleanly point the webview at the Vite
 server, fall back to the documented browser flow: develop the UI at
 `http://localhost:9245` and use `wails3 build` + run for full integration.
 
@@ -307,7 +338,8 @@ go version
 deno --version
 wails3 version
 
-# frontend build (from machina/frontend)
+# frontend deps + build (from machina/frontend)
+deno install
 deno task build
 
 # frontend tests (from machina/frontend) — passes trivially once the
@@ -323,9 +355,10 @@ wails3 build
 
 Expected:
 
-- `deno task build` produces `frontend/dist/{index.html,main.js,index.css,svelte.css}`.
-- `wails3 build` produces a single native binary under `bin/` with no npm/vite
+- `deno task build` produces `frontend/dist/index.html` and hashed bundles under
+  `frontend/dist/assets/` (`*.js` and `*.css`), with no `npm`/`vite` (Node)
   invocation in its output.
+- `wails3 build` produces a single native binary under `bin/`.
 - Running the binary opens a window, applies Tailwind/daisyUI styles, displays
   the value returned by `AppService.SchemaVersion()`, and creates `machina.db`
   next to the executable.
@@ -336,7 +369,8 @@ Manual checks:
 - The displayed schema version matches `schema_version` in `machina.db`
   (`sqlite3 machina.db 'select value from meta where key="schema_version"'`).
 - Deleting `machina.db` and re-running recreates it.
-- `wails3 dev` (or the browser fallback) reloads the UI after a `.svelte` edit.
+- `wails3 dev` (or the browser fallback) hot-swaps a `.svelte` edit and
+  hot-reloads a CSS edit without a full page reload.
 
 ## Deviations & notes
 
