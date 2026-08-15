@@ -1,6 +1,6 @@
 # Typing exercises (minimal exercise loop)
 
-Status: draft
+Status: done
 Created: 2026-08-15
 
 ## Context
@@ -131,7 +131,7 @@ input layer to a real textarea + `beforeinput` while keeping the engine's
 
 ## Plan
 
-- [ ] Step 1 — Define the lesson model and demo lesson in
+- [x] Step 1 — Define the lesson model and demo lesson in
   `frontend/src/lib/exercise/lesson.ts`. Export a `Lesson` interface with at
   least `id: string`, `title: string`, `text: string`, and a `DEMO_LESSON`
   constant with `id: "demo"`, `title: "Demo lesson"`, and
@@ -139,7 +139,7 @@ input layer to a real textarea + `beforeinput` while keeping the engine's
   `frontend/src/lib/exercise/lesson.test.ts` asserting the demo lesson has a
   non-empty `id`, `title`, and `text`, and that `text.length > 0`.
 
-- [ ] Step 2 — Add the input mapping in
+- [x] Step 2 — Add the input mapping in
   `frontend/src/lib/exercise/input.ts`. Export a discriminated union
   `InputAction = { type: "insert"; char: string } | { type: "backspace" } |
   { type: "ignore" }` and a pure function
@@ -150,7 +150,7 @@ input layer to a real textarea + `beforeinput` while keeping the engine's
   letter, an uppercase letter, a space, a digit, `"Backspace"`, a repeat flag,
   and a named key (`"Shift"`) all map correctly.
 
-- [ ] Step 3 — Add the exercise engine in
+- [x] Step 3 — Add the exercise engine in
   `frontend/src/lib/exercise/engine.ts`. Define
   `type ExercisePhase = "ready" | "running" | "finished"`, a `TypedChar` type
   (`{ char: string; correct: boolean }`), an `ExerciseSnapshot` type (phase,
@@ -168,7 +168,7 @@ input layer to a real textarea + `beforeinput` while keeping the engine's
   after `target.length` insertions, backspace reverts, backspace is a no-op when
   empty/finished, reset restores ready, and empty target throws.
 
-- [ ] Step 4 — Add metrics in `frontend/src/lib/exercise/metrics.ts`. Export
+- [x] Step 4 — Add metrics in `frontend/src/lib/exercise/metrics.ts`. Export
   `computeMetrics(snapshot: ExerciseSnapshot)` returning `correctCount`,
   `errorCount`, `totalCount`, `accuracyPct`, `wpm`, and `elapsedMs` computed as:
   `correctCount`/`errorCount` from the typed array; `accuracyPct =
@@ -180,7 +180,7 @@ input layer to a real textarea + `beforeinput` while keeping the engine's
   typed arrays and fixed start/end times asserting accuracy (including the
   empty/zero cases), error count, and WPM values.
 
-- [ ] Step 5 — Add the view in
+- [x] Step 5 — Add the view in
   `frontend/src/lib/exercise/Exercise.svelte`. It imports `DEMO_LESSON`,
   `createExercise`, `computeMetrics`, and `keyEventToAction`. Create the engine
   from `DEMO_LESSON.text`, keep a Svelte-reactive `$state` snapshot, and bind
@@ -196,11 +196,11 @@ input layer to a real textarea + `beforeinput` while keeping the engine's
   Restart button that calls `reset()`. Keep styling Tailwind/daisyUI-idiomatic
   and consistent with the existing UI.
 
-- [ ] Step 6 — Wire the component into `frontend/src/App.svelte`. Import
+- [x] Step 6 — Wire the component into `frontend/src/App.svelte`. Import
   `Exercise` and render `<Exercise />` between the existing backend card and
   `<Keyboard />`. Do not remove the existing backend card or keyboard.
 
-- [ ] Step 7 — Manual smoke test in the running app (see Validation).
+- [x] Step 7 — Manual smoke test in the running app (see Validation).
 
 ## Validation
 
@@ -244,4 +244,11 @@ Manual checks (Step 7):
 
 ## Deviations & notes
 
-(Empty at planning time — the implementing agent appends here.)
+No deviations from the plan contract. Implemented as specified.
+
+Notes:
+- `deno task test` passes (41 tests).
+- `deno task build` passes (Vite production build, `.svelte` compiles).
+- `wails3 task dev` smoke test (Step 7) run manually by the user: the demo
+  lesson title and target text render above the keyboard, typing/highlighting,
+  backspace, the results block, and restart all behaved as expected.

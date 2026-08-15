@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import Exercise from "./lib/exercise/Exercise.svelte";
   import Keyboard from "./lib/keyboard/Keyboard.svelte";
 
   let schemaVersion = $state("loading…");
@@ -44,6 +45,8 @@
       </div>
     </div>
   </div>
+
+  <Exercise />
 
   <Keyboard />
 </main>
