@@ -3,6 +3,7 @@
   "specifiers": {
     "npm:@sveltejs/vite-plugin-svelte@6": "6.2.4_svelte@5.56.9_vite@7.3.6",
     "npm:@tailwindcss/vite@4": "4.3.3_vite@7.3.6",
+    "npm:@wailsio/runtime@3.0.0-beta.8": "3.0.0-beta.8",
     "npm:daisyui@5": "5.7.17",
     "npm:svelte@5": "5.56.9",
     "npm:tailwindcss@4": "4.3.3",
@@ -426,6 +427,9 @@
     "@types/trusted-types@2.0.7": {
       "integrity": "sha512-ScaPdn1dQczgbl0QFTeTOmVHFULt394XJgOQNoyVhZ6r2vLnMLJfBPd53SB52T/3G36VI1/g2MZaX0cwDuXsfw=="
     },
+    "@wailsio/runtime@3.0.0-beta.8": {
+      "integrity": "sha512-c9PZJcOR9z1a6cxtBS2q5cygNajlxDE8Oxv/vvcTFYRbZSoOGBszq4uzlkPTOd0Bot1xkM81jnpaBgKWRpBh2g=="
+    },
     "acorn@8.18.0": {
       "integrity": "sha512-lGq+9yr1/GuAWaVYIHRjvvySG5/4VfKIvC8EWxStPdcDh/Ka7FG3twP6v4d5BkravUilhIAsG4Qj83t02LWUPQ==",
       "bin": true
@@ -736,6 +740,7 @@
     "dependencies": [
       "npm:@sveltejs/vite-plugin-svelte@6",
       "npm:@tailwindcss/vite@4",
+      "npm:@wailsio/runtime@3.0.0-beta.8",
       "npm:daisyui@5",
       "npm:svelte@5",
       "npm:tailwindcss@4",

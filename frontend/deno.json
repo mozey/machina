@@ -13,7 +13,8 @@
     "vite": "npm:vite@^7",
     "@tailwindcss/vite": "npm:@tailwindcss/vite@^4",
     "tailwindcss": "npm:tailwindcss@^4",
-    "daisyui": "npm:daisyui@^5"
+    "daisyui": "npm:daisyui@^5",
+    "@wailsio/runtime": "npm:@wailsio/runtime@3.0.0-beta.8"
   },
   "compilerOptions": {
     "types": ["vite/client"]

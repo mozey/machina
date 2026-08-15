@@ -3,6 +3,7 @@ bin/
 .task/
 frontend/dist/
 frontend/bindings/
+frontend/.vite/
 frontend/node_modules/
 node_modules/
 machina.db

@@ -1,10 +1,24 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { AppService } from "../bindings/machina";
+  import Keyboard from "./lib/keyboard/Keyboard.svelte";
 
   let schemaVersion = $state("loading…");
+  let backendAvailable = $state<boolean | null>(null);
 
   onMount(async () => {
+    let AppService;
+    try {
+      // Load the Wails binding lazily so the rest of the UI (e.g. the
+      // keyboard) still renders in a plain browser, where the Wails runtime
+      // isn't available.
+      ({ AppService } = await import("../bindings/machina"));
+    } catch {
+      // In browser mode the binding's `/wails/runtime.js` import can't resolve.
+      backendAvailable = false;
+      return;
+    }
+
+    backendAvailable = true;
     try {
       schemaVersion = await AppService.SchemaVersion();
     } catch (err) {
@@ -20,10 +34,16 @@
     <div class="card-body items-center text-center">
       <h2 class="card-title">Backend</h2>
       <p>SQLite schema version:</p>
-      <p class="badge badge-primary badge-lg">{schemaVersion}</p>
+      {#if backendAvailable === false}
+        <p class="badge badge-outline badge-lg">browser mode (backend not available)</p>
+      {:else}
+        <p class="badge badge-primary badge-lg">{schemaVersion}</p>
+      {/if}
       <div class="card-actions">
         <button class="btn btn-primary">btn-primary</button>
       </div>
     </div>
   </div>
+
+  <Keyboard />
 </main>

@@ -20,7 +20,10 @@
 - Do not stage files or create git commits. The user handles `git add` and
   committing manually.
 - Git metadata writes (including `git add`, `git commit`, and `git mv`) may be
-  blocked by the sandbox; if a command needs them, ask the user to run it.
+  blocked by the sandbox. When one is needed, request it through the `terminal`
+  tool with `unsandboxed: true` and a short `reason`, so Zed prompts the user to
+  approve and run it — do not leave the user to copy-paste the command, and do
+  not work around the sandbox by relocating files/caches into the project.
 
 ## Implementation plans
 

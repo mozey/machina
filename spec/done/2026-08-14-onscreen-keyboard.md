@@ -1,6 +1,6 @@
 # On-screen keyboard component
 
-Status: draft
+Status: done
 Created: 2026-08-14
 
 ## Context
@@ -62,35 +62,35 @@ and finger assignments. We do not depend on it; we define our own data.
 
 ## Plan
 
-- [ ] Step 1 — Scaffold the frontend package (`frontend/`). Create
+- [x] Step 1 — Scaffold the frontend package (`frontend/`). Create
   `frontend/deno.json` with a `test` task (`deno test --allow-read`), and a
   `src/` directory. No external imports.
-- [ ] Step 2 — Define the layout model and ANSI data in
+- [x] Step 2 — Define the layout model and ANSI data in
   `frontend/src/lib/keyboard/layout.ts`. Types: `Finger` (union `LP`…`RT`),
   `Hand` (`left` | `right`), `Key` (`code`, `label`, `w`, `hand`, `finger`),
   `Row` (array of `Key`), `PhysicalLayout` (`name`, `rows`). Export `ANSI`
   covering all rows (number row, QWERTY row, home row, bottom row, space row)
   with correct unit widths and stagger offsets.
-- [ ] Step 3 — Add unit-grid geometry in
+- [x] Step 3 — Add unit-grid geometry in
   `frontend/src/lib/keyboard/geometry.ts`. Pure functions that take a `Row` and
   an optional `stagger` map and return `x` (in key units) for each key. Default
   ANSI stagger (`0.25`, `0.5`, `0.75`, `1.25` by row).
-- [ ] Step 4 — Add a press-state model in `frontend/src/lib/keyboard/state.ts`.
+- [x] Step 4 — Add a press-state model in `frontend/src/lib/keyboard/state.ts`.
   A `Set<string>` of pressed `code`s with `down(code)`, `up(code)`, and
   `clear()`, plus `isPressed(code)`. Implement dedup so a repeated `down` of an
   already-pressed code is a no-op.
-- [ ] Step 5 — Write unit tests covering geometry and state in
+- [x] Step 5 — Write unit tests covering geometry and state in
   `frontend/src/lib/keyboard/*.test.ts` with `deno test`. Assert: row
   coordinates accumulate widths; stagger offsets match the spec; spacebar is
   6.25u; Enter width is 2.25u; Backspace is 2u; `down` is idempotent; `up`
   removes; `clear` empties.
-- [ ] Step 6 — Add `frontend/src/lib/keyboard/Keyboard.svelte`. Renders an
+- [x] Step 6 — Add `frontend/src/lib/keyboard/Keyboard.svelte`. Renders an
   `<svg>` from `ANSI`; each key is a `<rect>` + `<text>` positioned by the
   geometry helpers. Binds `keydown`/`keyup` on the window, feeding `state`
   from `event.code`, and clears state on window `blur`. A key is highlighted
   when `isPressed(code)`. Highlights are driven by Svelte reactivity and a CSS
   transition (≈80 ms), no external animation library.
-- [ ] Step 7 — Manual smoke test: open the component in a bare page, press keys
+- [x] Step 7 — Manual smoke test: open the component in a bare page, press keys
   (including modifiers, space, enter, backspace), verify only the matching
   physical key highlights, keys clear on release, and all keys clear when the
   window loses focus. (A full runnable app/build pipeline is out of scope here;
@@ -114,6 +114,22 @@ Manual checks (Step 7):
 
 ## Deviations & notes
 
+- **Step 7 was verified in the running Wails app, not a bare page.** Rather than
+  stand up a throwaway demo page, the component was wired into `App.svelte` and
+  exercised with `wails3 task dev`; the keyboard highlights correctly on press
+  and clears on release/blur. This exceeds the bare-page smoke test rather than
+  replacing it.
+- **Fixed the app's dev-mode runtime wiring while completing Step 7.** The
+  scaffold generated bindings with `-b`, which emits `import … from
+  "/wails/runtime.js"`. That path is only served by the compiled Go binary, so
+  Vite's dev server failed with `Failed to resolve import "/wails/runtime.js"`.
+  The canonical Wails v3 wiring was applied instead, still Deno-only (no
+  Node/npm): removed `-b` from `generate:bindings`, added
+  `@wailsio/runtime@3.0.0-beta.8` to `frontend/deno.json`, and added
+  `wails("./bindings")` from `@wailsio/runtime/plugins/vite` to
+  `frontend/vite.config.ts` (dropping the `external: ["/wails/runtime.js"]`
+  workaround). `App.svelte` loads the binding lazily so the UI still renders in
+  a plain browser without the Wails runtime.
 - **Native detection does not rescue layout detection.** The backend is Go, but
   the Wails native surface cannot detect physical keyboard geometry either.
   What native APIs can expose, at best, is a coarse *classification*:

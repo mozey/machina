@@ -26,3 +26,38 @@ wails3 build
 # is created next to the binary
 sqlite3 bin/machina.db 'select value from meta where key="schema_version";'
 ```
+
+## Dev Workflow
+
+Full app (native window + Go backend + live reload), no manual `wails3 build`:
+
+```sh
+# from $PRO_PATH/machina
+wails3 task dev
+```
+
+This wraps `wails3 dev -config ./build/config.yml -port 9245`, which:
+
+1. builds the app in dev mode (`wails3 build DEV=true`),
+2. starts the Vite dev server with HMR on port `9245`,
+3. launches the native window pointed at that server.
+
+Frontend-only in a regular browser (no Go backend / Wails runtime):
+
+```sh
+cd frontend
+deno task dev
+# open http://127.0.0.1:9245
+```
+
+Pure UI (like the on-screen keyboard) works in this browser mode, but anything
+that imports `bindings/` or `/wails/runtime.js` only resolves inside the Wails
+shell. `App.svelte` loads the backend binding lazily so the rest of the UI still
+renders in the browser.
+
+Run the frontend unit tests:
+
+```sh
+cd frontend
+deno task test
+```
