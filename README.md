@@ -61,3 +61,26 @@ Run the frontend unit tests:
 cd frontend
 deno task test
 ```
+
+## Workflows that differ from standard Wails (Node/npm)
+
+This repo uses **Deno + Vite** instead of Node.js/npm, which changes a few
+standard Wails workflows. These are intentional deviations; keep them consistent
+as the project grows.
+
+| Standard Wails (Node) workflow | This repo |
+| --- | --- |
+| `npm install` (or `npm run dev`) | `deno install` / `deno task dev` in `frontend/` |
+| `wails3 dev` with npm | `wails3 task dev` (wraps the Deno frontend via `build/Taskfile.yml`) |
+| `package.json` + `package-lock.json` | `frontend/deno.json` + `frontend/deno.lock` |
+| Node bindings generated via `wails3 generate bindings` | same command, but consumed as Deno imports (`frontend/bindings/`) |
+| Vite config lives in `vite.config.js`/`.ts` | `frontend/vite.config.ts`, loaded by Deno |
+
+Key points:
+
+- There is **no `npm` / `npx` / `node`** in any workflow; use `deno task`.
+- Frontend scripts/tasks are defined in `frontend/deno.json`, not `package.json`.
+- The native app is still launched with `wails3 task dev`, which internally runs
+  the Deno-based Vite dev server.
+- See `build/Taskfile.yml` for how `install:frontend:deps`, `build:frontend`,
+  and `dev:frontend` dispatch to the Deno runner.

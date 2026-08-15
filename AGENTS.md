@@ -51,3 +51,9 @@ The date is the day the plan was created. Completed plans are moved to
   a step or the overall plan complete.
 - After setting `Status: done`, move the plan into `spec/done/` as the final
   step (`git mv spec/<file>.md spec/done/<file>.md`). Do not rename the file.
+
+## Project docs to keep current
+
+- `README.md` contains a list of **workflows that differ from standard Wails
+  (Node/npm) workflows** (this repo uses Deno + Vite). When the project adds,
+  removes, or changes a workflow, update that README list in the same change.
