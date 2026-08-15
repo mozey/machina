@@ -5,6 +5,22 @@
 - Ignore the contents of the `_excluded` directory unless it is specifically
   mentioned in the request. Do not read, search, or modify files under
   `_excluded` unless instructed to.
+- Stay within the project directory (`/Users/mozey/pro/machina`). Do not read,
+  search, or modify files outside it (including the Go module cache,
+  `$GOPATH/pkg/mod`, and other Go toolchain caches) unless the user explicitly
+  asks. Prefer re-running generators inside the project over inspecting
+  toolchain internals.
+- `$PRO_PATH` is an environment variable that points to the user's projects
+  directory (the parent of this project). Use `$PRO_PATH/machina` to refer to
+  this project in commands and docs rather than an absolute path on the user's
+  machine.
+
+## Git
+
+- Do not stage files or create git commits. The user handles `git add` and
+  committing manually.
+- Git metadata writes (including `git add`, `git commit`, and `git mv`) may be
+  blocked by the sandbox; if a command needs them, ask the user to run it.
 
 ## Implementation plans
 

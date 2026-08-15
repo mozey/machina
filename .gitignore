@@ -1,0 +1,10 @@
+.DS_Store
+bin/
+.task/
+frontend/dist/
+frontend/bindings/
+frontend/node_modules/
+node_modules/
+machina.db
+*.db-wal
+*.db-shm
