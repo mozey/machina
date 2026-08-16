@@ -5,7 +5,7 @@
 - Ignore the contents of the `_excluded` directory unless it is specifically
   mentioned in the request. Do not read, search, or modify files under
   `_excluded` unless instructed to.
-- Stay within the project directory (`/Users/mozey/pro/machina`). Do not read,
+- Stay within the project directory (`$PRO_PATH/machina`). Do not read,
   search, or modify files outside it (including the Go module cache,
   `$GOPATH/pkg/mod`, and other Go toolchain caches) unless the user explicitly
   asks. Prefer re-running generators inside the project over inspecting
