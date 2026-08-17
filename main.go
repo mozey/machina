@@ -64,6 +64,16 @@ func main() {
 		URL:              "/",
 	})
 
+	// Add an "Open Developer Tools" item to a View menu in the application menu
+	// bar (dev builds only; the production build compiles the OpenDevTools role
+	// out to nil). The AppMenu role comes first because macOS treats the first
+	// top-level menu as the app menu and labels it with the app name; without it
+	// the View menu is relabeled to the app name instead.
+	menu := app.NewMenu()
+	menu.AddRole(application.AppMenu)
+	menu.AddSubmenu("View").AddRole(application.OpenDevTools)
+	app.Menu.Set(menu)
+
 	// Run the application. This blocks until the application has been exited.
 	if err := app.Run(); err != nil {
 		log.Fatal(err)

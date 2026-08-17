@@ -55,6 +55,21 @@ that imports `bindings/` or `/wails/runtime.js` only resolves inside the Wails
 shell. `App.svelte` loads the backend binding lazily so the rest of the UI still
 renders in the browser.
 
+### Developer tools
+
+The dev build adds an **"Open Developer Tools"** item to the application menu,
+opening the Wails webview inspector. Its accelerator is `Option+Cmd+I` on
+macOS and `Ctrl+Alt+I` on Windows/Linux. The item is dev-only: the production
+build compiles the DevTools code out entirely, so the item does not appear (and
+no inspector is available) in a production binary.
+
+To re-enable DevTools in a production build later, build with the `devtools`
+tag alongside `production` (e.g. `wails3 build -tags devtools`, which the
+Taskfiles thread through as `EXTRA_TAGS`). This recompiles the
+`NewOpenDevToolsMenuItem()` / `openDevTools()` paths back in. Note that this
+ships a fully functional inspector in the binary, so gate it behind a debug/
+internal build rather than making it always-on.
+
 Run the frontend unit tests:
 
 ```sh

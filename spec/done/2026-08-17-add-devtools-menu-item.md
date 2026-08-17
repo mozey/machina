@@ -1,6 +1,6 @@
 # Add DevTools menu item (dev builds)
 
-Status: draft
+Status: done
 Created: 2026-08-17
 
 ## Context
@@ -63,7 +63,7 @@ The production build (`wails3 build`, i.e. `-tags production`) compiles it out.
 
 ## Plan
 
-- [ ] Step 1 — Add the DevTools menu item to `main.go`
+- [x] Step 1 — Add the DevTools menu item to `main.go`
 
   In `main.go`, after the window is created (after the
   `app.Window.NewWithOptions(...)` call) and before `app.Run()`, add:
@@ -79,7 +79,7 @@ The production build (`wails3 build`, i.e. `-tags production`) compiles it out.
   Verifiable outcome: `main.go` compiles, and running the dev app shows an
   "Open Developer Tools" item in the application menu (macOS menu bar).
 
-- [ ] Step 2 — Record the production note in `README.md`
+- [x] Step 2 — Record the production note in `README.md`
 
   Add a short subsection under "Dev Workflow" (or a new "Developer tools"
   section) documenting:
@@ -114,7 +114,28 @@ Manual checks:
 
 ## Deviations & notes
 
-(Empty at planning time.)
+- **Step 1 snippet did not compile.** The plan proposed
+  `menu.Add(application.NewOpenDevToolsMenuItem())`, but in Wails v3 beta.8
+  `Menu.Add` takes a `label string`, not a `*MenuItem`, and there is no public
+  method to append an existing `*MenuItem` to a `*Menu`.
+  Implemented the idiomatic equivalent instead:
+  `menu.AddRole(application.OpenDevTools)`, which is exactly how Wails wires the
+  DevTools item internally (`roles_dev.go` calls `viewMenu.AddRole(OpenDevTools)`
+  → `NewRole(OpenDevTools)` → `NewOpenDevToolsMenuItem()`). This preserves the
+  same label ("Open Developer Tools"), accelerator, `OnClick` behaviour, and
+  the dev-only gating, so all constraints still hold.
+
+- **Second fix: item wasn't visible on macOS.** Adding `OpenDevTools` as a flat
+  root-level menu item rendered nothing visible in the macOS menu bar. On macOS
+  the menu bar's top-level entries must be submenus, so the item is now nested
+  under a "View" submenu (`menu.AddSubmenu("View").AddRole(...)`), mirroring
+  where Wails itself places the role in `NewViewMenu()`.
+
+- **Third fix: the app menu showed "My Product" instead of "View".** Because
+  the menu had only one top-level item (the "View" submenu), macOS treated it as
+  the application menu and labeled it with the app name (`CFBundleName`), which
+  is the placeholder "My Product" from `build/config.yml`. Added the `AppMenu`
+  role as the first top-level menu so the View menu keeps its own label.
 
 ---
 

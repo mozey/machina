@@ -10,13 +10,13 @@
     <Installer
         Path="machina"
         Arguments=""
-        InstallLocation="C:\Program Files\My Company\My Product">
+        InstallLocation="C:\Program Files\mozey\machina">
     </Installer>
     <PackageInformation
-        PackageName="My Product"
-        PackageDisplayName="My Product"
-        PublisherName="CN=My Company"
-        PublisherDisplayName="My Company"
+        PackageName="machina"
+        PackageDisplayName="machina"
+        PublisherName="CN=mozey"
+        PublisherDisplayName="mozey"
         Version="0.1.0.0"
         PackageDescription="A machina application">
         <Capabilities>
@@ -25,9 +25,9 @@
         </Capabilities>
         <Applications>
             <Application
-                Id="com.example.machina"
+                Id="link.mozey.machina"
                 Description="A machina application"
-                DisplayName="My Product"
+                DisplayName="machina"
                 ExecutableName="machina"
                 EntryPoint="Windows.FullTrustApplication">
                 
@@ -41,8 +41,8 @@
         </Dependencies>
         <Properties>
             <Framework>false</Framework>
-            <DisplayName>My Product</DisplayName>
-            <PublisherDisplayName>My Company</PublisherDisplayName>
+            <DisplayName>machina</DisplayName>
+            <PublisherDisplayName>mozey</PublisherDisplayName>
             <Description>A machina application</Description>
             <Logo>Assets\AppIcon.png</Logo>
         </Properties>
