@@ -5,6 +5,7 @@ frontend/dist/
 frontend/bindings/
 frontend/.vite/
 frontend/node_modules/
+frontend/.agent/
 node_modules/
 machina.db
 *.db-wal
