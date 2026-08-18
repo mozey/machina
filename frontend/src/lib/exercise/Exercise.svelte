@@ -22,7 +22,11 @@
   }
 
   function onKeyDown(event: KeyboardEvent) {
-    const action = keyEventToAction(event.key, event.repeat);
+    const action = keyEventToAction(event.key, event.repeat, {
+      ctrl: event.ctrlKey,
+      meta: event.metaKey,
+      alt: event.altKey,
+    });
 
     if (action.type === "insert") {
       exercise.insert(action.char);

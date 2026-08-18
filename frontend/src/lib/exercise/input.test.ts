@@ -35,3 +35,31 @@ Deno.test("repeat maps to ignore", () => {
 Deno.test("named key maps to ignore", () => {
   assertEquals(keyEventToAction("Shift", false), { type: "ignore" });
 });
+
+Deno.test("Ctrl held maps printable to ignore", () => {
+  assertEquals(
+    keyEventToAction("a", false, { ctrl: true, meta: false, alt: false }),
+    { type: "ignore" },
+  );
+});
+
+Deno.test("Meta held maps printable to ignore", () => {
+  assertEquals(
+    keyEventToAction("a", false, { ctrl: false, meta: true, alt: false }),
+    { type: "ignore" },
+  );
+});
+
+Deno.test("Alt held maps printable to ignore", () => {
+  assertEquals(
+    keyEventToAction("a", false, { ctrl: false, meta: false, alt: true }),
+    { type: "ignore" },
+  );
+});
+
+Deno.test("multiple modifiers held map printable to ignore", () => {
+  assertEquals(
+    keyEventToAction("a", false, { ctrl: true, meta: true, alt: true }),
+    { type: "ignore" },
+  );
+});

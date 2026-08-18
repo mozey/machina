@@ -11,7 +11,20 @@ export type InputAction =
   | { type: "backspace" }
   | { type: "ignore" };
 
-export function keyEventToAction(key: string, repeat: boolean): InputAction {
+export interface ModifierKeys {
+  ctrl: boolean;
+  meta: boolean;
+  alt: boolean;
+}
+
+export function keyEventToAction(
+  key: string,
+  repeat: boolean,
+  modifiers: ModifierKeys = { ctrl: false, meta: false, alt: false },
+): InputAction {
+  if (modifiers.ctrl || modifiers.meta || modifiers.alt) {
+    return { type: "ignore" };
+  }
   if (repeat) return { type: "ignore" };
   if (key === "Backspace") return { type: "backspace" };
   if (key.length === 1) return { type: "insert", char: key };
