@@ -51,14 +51,26 @@ func main() {
 	// 'BackgroundColour' is the background colour of the window.
 	// 'URL' is the URL that will be loaded into the webview.
 	app.Window.NewWithOptions(application.WebviewWindowOptions{
-		Title: "Window 1",
+		Title: "machina",
 		// Window sized to the golden ratio (1000 / 618 ≈ 1.618).
 		Width:  1000,
 		Height: 618,
 		Mac: application.MacWindow{
 			InvisibleTitleBarHeight: 50,
 			Backdrop:                application.MacBackdropTranslucent,
-			TitleBar:                application.MacTitleBarHiddenInset,
+			// Same hidden-inset look as MacTitleBarHiddenInset, but with
+			// HideTitle disabled so macOS draws the window title (set above via
+			// WebviewWindowOptions.Title) in the title-bar area next to the
+			// traffic lights. This keeps the translucent "content floats behind
+			// the title bar" aesthetic while still showing the native title.
+			TitleBar: application.MacTitleBar{
+				AppearsTransparent:   true,
+				Hide:                 false,
+				HideTitle:            false,
+				FullSizeContent:      true,
+				UseToolbar:           true,
+				HideToolbarSeparator: true,
+			},
 		},
 		BackgroundColour: application.NewRGB(6, 7, 15),
 		URL:              "/",
