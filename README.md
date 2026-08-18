@@ -22,8 +22,9 @@ wails3 build
 # Run the binary (macOS/Linux; bin/machina.exe on Windows)
 ./bin/machina
 
-# Verify: the window opens and shows the schema version, and machina.db
-# is created next to the binary
+# Verify: the window opens on the typing tutor, and machina.db is created
+# next to the binary. The SQLite schema version is shown on the Stats page
+# (macOS menu bar: Navigate -> Stats).
 sqlite3 bin/machina.db 'select value from meta where key="schema_version";'
 ```
 

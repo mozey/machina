@@ -51,10 +51,13 @@ func main() {
 	// 'BackgroundColour' is the background colour of the window.
 	// 'URL' is the URL that will be loaded into the webview.
 	app.Window.NewWithOptions(application.WebviewWindowOptions{
-		Title: "machina",
-		// Window sized to the golden ratio (1000 / 618 ≈ 1.618).
-		Width:  1000,
-		Height: 618,
+		Title:  "machina",
+		Width:  1100,
+		Height: 720,
+		// Fixed-size window sized to fit the lesson + keyboard (and the Stats
+		// page) without scrolling. The hidden-inset title bar reserves a 50px
+		// band at the top on macOS, so the usable height is ~720px minus 50px.
+		DisableResize: true,
 		Mac: application.MacWindow{
 			InvisibleTitleBarHeight: 50,
 			Backdrop:                application.MacBackdropTranslucent,
@@ -84,6 +87,17 @@ func main() {
 	menu := app.NewMenu()
 	menu.AddRole(application.AppMenu)
 	menu.AddSubmenu("View").AddRole(application.OpenDevTools)
+
+	// Add a "Navigate" submenu whose items emit a `navigate` Wails event that
+	// the frontend listens for to switch pages.
+	navigate := menu.AddSubmenu("Navigate")
+	navigate.Add("Typing Tutor").OnClick(func(ctx *application.Context) {
+		app.Event.Emit("navigate", "tutor")
+	})
+	navigate.Add("Stats").OnClick(func(ctx *application.Context) {
+		app.Event.Emit("navigate", "stats")
+	})
+
 	app.Menu.Set(menu)
 
 	// Run the application. This blocks until the application has been exited.

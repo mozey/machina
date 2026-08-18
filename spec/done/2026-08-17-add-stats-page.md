@@ -1,6 +1,6 @@
 # Add a Stats page and move backend version there
 
-Status: draft
+Status: done
 Created: 2026-08-17
 
 ## Context
@@ -102,7 +102,7 @@ Windows/Linux support is added, re-verify:
 
 ## Plan
 
-- [ ] Step 1 — Create the Stats page component
+- [x] Step 1 — Create the Stats page component
   `machina/frontend/src/lib/stats/Stats.svelte`.
 
   Move the backend-version logic out of `App.svelte` into this component:
@@ -120,7 +120,7 @@ Windows/Linux support is added, re-verify:
   Verifiable outcome: `Stats.svelte` compiles and, when rendered, shows the
   backend version card and the empty history stub.
 
-- [ ] Step 2 — Add page state and render the two pages in
+- [x] Step 2 — Add page state and render the two pages in
   `machina/frontend/src/App.svelte`.
 
   Add `let page = $state<"tutor" | "stats">("tutor");`. Remove the `machina`
@@ -141,7 +141,7 @@ Windows/Linux support is added, re-verify:
   Verifiable outcome: on launch the app shows only the lesson and keyboard;
   no heading, no backend card.
 
-- [ ] Step 3 — Add the native menu items in `machina/main.go`.
+- [x] Step 3 — Add the native menu items in `machina/main.go`.
 
   Extend the existing menu block (after the `View` submenu) with a "Navigate"
   submenu whose two items emit a `navigate` event:
@@ -167,7 +167,7 @@ Windows/Linux support is added, re-verify:
   > signatures — check them against the installed module and record any
   > deviation in "Deviations & notes".
 
-- [ ] Step 4 — Subscribe to the `navigate` event in
+- [x] Step 4 — Subscribe to the `navigate` event in
   `machina/frontend/src/App.svelte`.
 
   In `onMount`, lazy-import `Events` from `@wailsio/runtime` inside a
@@ -195,7 +195,7 @@ Windows/Linux support is added, re-verify:
   > the event `Data` payload directly (a string here), and that
   > `@wailsio/runtime`'s `Events` export is the correct import path for beta.8.
 
-- [ ] Step 5 — Make the window a fixed size in `machina/main.go`.
+- [x] Step 5 — Make the window a fixed size in `machina/main.go`.
 
   Change the window options: set `Width: 1100`, `Height: 720`, and add
   `DisableResize: true`. Update the comment on L55 that references the golden
@@ -207,7 +207,7 @@ Windows/Linux support is added, re-verify:
   > disabling resize on `application.WebviewWindowOptions` in beta.8
   > (`DisableResize` is expected; if it differs, record the deviation).
 
-- [ ] Step 6 — Remove vertical scrolling and constrain the layout to the
+- [x] Step 6 — Remove vertical scrolling and constrain the layout to the
   window.
 
   In `machina/frontend/src/styles/input.css`, add a base layer so the document
@@ -235,7 +235,7 @@ Windows/Linux support is added, re-verify:
   content (including the finished-results state) and the Stats content all fit
   within the `1100×720` window.
 
-- [ ] Step 7 — Update `machina/README.md`.
+- [x] Step 7 — Update `machina/README.md`.
 
   The Quick Start "Verify" step currently says the window "shows the schema
   version". Update it to reflect the new layout: the window opens on the typing
@@ -284,5 +284,30 @@ Manual checks:
 
 ## Deviations & notes
 
-(The implementing agent appends here: what changed relative to the plan and
-why. Empty at planning time.)
+- **Step 3 Go API differs from the plan's snippet.** In Wails v3 beta.8, there
+  is no `application.WailsEvent` type and `app.Events` does not exist. The app's
+  event manager is `app.Event` (an `*EventManager`), and custom events use the
+  `CustomEvent` type. `EventManager.Emit` has signature
+  `Emit(name string, data ...any) bool` rather than
+  `Emit(*application.WailsEvent)`. Implemented
+  `app.Event.Emit("navigate", "tutor")` / `("navigate", "stats")` instead.
+
+- **Step 3/4 event payload shape.** The frontend `Events.On` callback receives a
+  `WailsEvent` object (with a `.data` field), not the raw payload. The handler
+  reads `event.data` and compares it to `"tutor"` / `"stats"`. Verified against
+  the installed `@wailsio/runtime@3.0.0-beta.8` (`types/events.d.ts` and
+  `dist/events.js`).
+
+- **Step 4 import path is correct.** `Events` is exported from `@wailsio/runtime`
+  (`types/index.d.ts` re-exports `* as Events`), so the lazy
+  `import("@wailsio/runtime")` + `Events.On` approach matches beta.8. The callback
+  is `WailsEventCallback` receiving a `WailsEvent` (see above).
+
+- **Step 1 binding import path.** `Stats.svelte` lives one directory deeper than
+  `App.svelte` (`src/lib/stats/`), so the lazy binding import is
+  `../../../bindings/machina` (not `../bindings/machina`).
+
+- **Validation scoping.** `go build ./...` fails on the pre-existing
+  `machina/build/ios` directory ("function main is undeclared in the main
+  package"), unrelated to this change; `go build .` (the main module) succeeds.
+  The frontend `deno task build` and `deno task test` both pass.

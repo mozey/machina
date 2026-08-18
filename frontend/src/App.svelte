@@ -3,9 +3,9 @@
   import { System } from "@wailsio/runtime";
   import Exercise from "./lib/exercise/Exercise.svelte";
   import Keyboard from "./lib/keyboard/Keyboard.svelte";
+  import Stats from "./lib/stats/Stats.svelte";
 
-  let schemaVersion = $state("loading…");
-  let backendAvailable = $state<boolean | null>(null);
+  let page = $state<"tutor" | "stats">("tutor");
   let isMac = $state(false);
 
   onMount(async () => {
@@ -22,52 +22,32 @@
       isMac = typeof navigator !== "undefined" && /Mac/.test(navigator.platform);
     }
 
-    let AppService;
     try {
-      // Load the Wails binding lazily so the rest of the UI (e.g. the
-      // keyboard) still renders in a plain browser, where the Wails runtime
-      // isn't available.
-      ({ AppService } = await import("../bindings/machina"));
+      // Load the Wails runtime lazily so the rest of the UI still renders in a
+      // plain browser, where the Wails runtime isn't available. The native
+      // "Navigate" menu items emit a `navigate` event we use to switch pages.
+      const { Events } = await import("@wailsio/runtime");
+      Events.On("navigate", (event) => {
+        const data = event.data;
+        if (data === "tutor" || data === "stats") page = data;
+      });
     } catch {
-      // In browser mode the binding's `/wails/runtime.js` import can't resolve.
-      backendAvailable = false;
-      return;
-    }
-
-    backendAvailable = true;
-    try {
-      schemaVersion = await AppService.SchemaVersion();
-    } catch (err) {
-      schemaVersion = `error: ${String(err)}`;
+      // Browser mode: no Wails runtime; stay on the tutor page.
     }
   });
 </script>
 
-<main class="flex min-h-screen flex-col bg-base-300 p-8">
+<main class="flex h-full flex-col overflow-hidden bg-base-300 p-8">
   {#if isMac}
-    <div class="h-[50px] [--wails-draggable:drag]" aria-hidden="true"></div>
+    <div class="h-12.5 [--wails-draggable:drag]" aria-hidden="true"></div>
   {/if}
 
-  <div class="flex flex-1 flex-col items-center justify-center gap-8">
-    <h1 class="text-4xl font-bold">machina</h1>
-
-    <div class="card w-96 bg-base-100 shadow-xl">
-      <div class="card-body items-center text-center">
-        <h2 class="card-title">Backend</h2>
-        <p>SQLite schema version:</p>
-        {#if backendAvailable === false}
-          <p class="badge badge-outline badge-lg">browser mode (backend not available)</p>
-        {:else}
-          <p class="badge badge-primary badge-lg">{schemaVersion}</p>
-        {/if}
-        <div class="card-actions">
-          <button class="btn btn-primary">btn-primary</button>
-        </div>
-      </div>
-    </div>
-
-    <Exercise />
-
-    <Keyboard />
+  <div class="flex flex-1 flex-col items-center justify-center gap-8 overflow-hidden">
+    {#if page === "tutor"}
+      <Exercise />
+      <Keyboard />
+    {:else}
+      <Stats />
+    {/if}
   </div>
 </main>

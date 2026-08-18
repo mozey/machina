@@ -14,6 +14,9 @@
   directory (the parent of this project). Use `$PRO_PATH/machina` to refer to
   this project in commands and docs rather than an absolute path on the user's
   machine.
+- Do not create build artifacts (e.g. compiled binaries) at the repo root or
+  anywhere outside `bin/`. Always write binaries to `bin/`; the repo root is
+  for source and project files only.
 
 ## Git
 
