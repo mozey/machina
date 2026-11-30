@@ -47,7 +47,7 @@
   });
 </script>
 
-<div class="card w-full max-w-3xl bg-base-100 shadow-xl">
+<div class="card flex-1 min-h-0 w-full max-w-3xl overflow-hidden bg-base-100 shadow-xl">
   <div class="card-body items-center text-center gap-4">
     <h2 class="card-title">{DEMO_LESSON.title}</h2>
 
@@ -72,31 +72,31 @@
       {/each}
     </div>
 
-    <p class="text-sm text-base-content/70">
+    <p class="grow-0 text-sm text-base-content/70">
       {snapshot.index} / {snapshot.target.length}
     </p>
 
-    {#if snapshot.phase === "ready"}
-      <p class="text-base-content/70">Type to start</p>
-    {/if}
+    <div class="flex flex-1 flex-col items-center justify-center gap-4">
+      {#if snapshot.phase === "ready"}
+        <p class="text-base-content/70">Type to start</p>
+      {:else if snapshot.phase === "finished"}
+        <div class="stats stats-vertical shadow sm:stats-horizontal">
+          <div class="stat">
+            <div class="stat-title">Accuracy</div>
+            <div class="stat-value">{metrics.accuracyPct}%</div>
+          </div>
+          <div class="stat">
+            <div class="stat-title">WPM</div>
+            <div class="stat-value">{metrics.wpm}</div>
+          </div>
+          <div class="stat">
+            <div class="stat-title">Errors</div>
+            <div class="stat-value">{metrics.errorCount}</div>
+          </div>
+        </div>
 
-    {#if snapshot.phase === "finished"}
-      <div class="stats stats-vertical shadow sm:stats-horizontal">
-        <div class="stat">
-          <div class="stat-title">Accuracy</div>
-          <div class="stat-value">{metrics.accuracyPct}%</div>
-        </div>
-        <div class="stat">
-          <div class="stat-title">WPM</div>
-          <div class="stat-value">{metrics.wpm}</div>
-        </div>
-        <div class="stat">
-          <div class="stat-title">Errors</div>
-          <div class="stat-value">{metrics.errorCount}</div>
-        </div>
-      </div>
-
-      <button class="btn btn-primary" onclick={restart}>Restart</button>
-    {/if}
+        <button class="btn btn-primary" onclick={restart}>Restart</button>
+      {/if}
+    </div>
   </div>
 </div>
