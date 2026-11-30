@@ -1,6 +1,6 @@
 # Fixed-height lesson card (stop the keyboard offset jumping)
 
-Status: in-progress
+Status: done
 Created: 2026-11-30
 
 ## Context
@@ -44,9 +44,9 @@ This is a pure layout change with no logic: no new or modified TypeScript functi
 
 - [x] Step 1 — In `frontend/src/lib/exercise/Exercise.svelte`, make the card fixed-height and reserve the phase-content area. Concretely: (a) on the root `.card` div, add `flex-1 min-h-0 overflow-hidden` alongside the existing `card w-full max-w-3xl bg-base-100 shadow-xl`; (b) on the progress `<p>` (`{snapshot.index} / {snapshot.target.length}`), add `grow-0` so daisyUI's `.card-body p { flex-grow: 1 }` does not steal footer space; (c) replace the two separate `{#if snapshot.phase === "ready"}` and `{#if snapshot.phase === "finished"}` blocks with a single footer slot `<div class="flex flex-1 flex-col items-center justify-center gap-4">` containing `{#if snapshot.phase === "ready"}` hint `{:else if snapshot.phase === "finished"}` stats + Restart `{/if}`, keeping the existing inner markup unchanged. Do not change the `<script>` block. Verifiable outcome: `cd frontend && deno task build` succeeds.
 
-- [ ] Step 2 — Tune the fixed layout so the finished state fits at 1100×720 on macOS. Run the app (`wails3 task dev` from the repo root), complete the demo lesson, and check the results stats block and Restart button are fully visible with no clipping. If they clip, in this order: reduce the `card-body` gap from `gap-4` to `gap-3` (saves ~12px), then add `stats-sm` to the stats block. Re-verify after each adjustment. Verifiable outcome: all three phases render fully, nothing clipped, keyboard fully visible.
+- [x] Step 2 — Tune the fixed layout so the finished state fits at 1100×720 on macOS. Run the app (`wails3 task dev` from the repo root), complete the demo lesson, and check the results stats block and Restart button are fully visible with no clipping. If they clip, in this order: reduce the `card-body` gap from `gap-4` to `gap-3` (saves ~12px), then add `stats-sm` to the stats block. Re-verify after each adjustment. Verifiable outcome: all three phases render fully, nothing clipped, keyboard fully visible.
 
-- [ ] Step 3 — Verify the jump is gone. With the app running, transition through all three phases (launch → type first char → complete the lesson → Restart) and confirm the on-screen keyboard does not move at any transition. Optionally confirm via devtools (dev builds have the "Open Developer Tools" menu item) that the card's bounding-box height is identical in `ready`, `running`, and `finished`. Verifiable outcome: keyboard position is visually identical across phases; card height constant.
+- [x] Step 3 — Verify the jump is gone. With the app running, transition through all three phases (launch → type first char → complete the lesson → Restart) and confirm the on-screen keyboard does not move at any transition. Optionally confirm via devtools (dev builds have the "Open Developer Tools" menu item) that the card's bounding-box height is identical in `ready`, `running`, and `finished`. Verifiable outcome: keyboard position is visually identical across phases; card height constant.
 
 ## Validation
 
@@ -78,4 +78,9 @@ Manual checks:
 
 ## Deviations & notes
 
-(The implementing agent appends here: what changed relative to the plan and why. Empty at planning time.)
+Implemented in commit b6b4c32 and verified by the user. Later specs built on top of this card, so the final markup differs slightly from the plan as written:
+
+- The progress line (`{snapshot.index} / {snapshot.target.length}`) is hidden in the `finished` phase (`{#if snapshot.phase !== "finished"}`) instead of always rendering; it keeps `grow-0` as planned.
+- The stats block gained a fourth "Best" stat (from the lesson-catalog spec) and uses `stats-vertical sm:stats-horizontal` with `py-1.5` per stat to fit the fixed card.
+- The card header now holds lesson prev/next buttons and a Lessons button (lesson-catalog spec); internal spacing was tightened to `card-body gap-3 p-4`.
+- The footer slot uses `gap-3` rather than the plan's `gap-4`.
