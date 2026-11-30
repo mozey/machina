@@ -2,7 +2,7 @@
 
 Cross-platform typing tutor inspired by [stamina](https://typingsoft.com/stamina.htm), specifically the [alternative finger positioning](https://typingsoft.com/typing.htm)
 
-My motivation for doing this project is partly to learn the underlying technologies as described in [ARCHITECTURE.md](ARCHITECTURE.md), and to practise developing with artificial intelligence. See [AGENTS.md](AGENTS.md) and [spec dir](spec/)
+My motivation for doing this project is partly to learn the underlying technologies as described in [ARCHITECTURE.md](ARCHITECTURE.md), and to practise developing with artificial intelligence: each feature is planned as a self-contained markdown spec in [spec/](spec/) — context, design decisions, verifiable steps, validation commands — then handed off to an AI agent in a fresh session to implement. Completed specs are archived in [spec/done/](spec/done/); [AGENTS.md](AGENTS.md) defines the conventions for this workflow.
 
 ## Quick Start
 
