@@ -16,3 +16,18 @@ func (a *AppService) SchemaVersion() (string, error) {
 	}
 	return value, nil
 }
+
+// RecordResult persists one completed exercise run.
+func (a *AppService) RecordResult(r ExerciseResult) error {
+	return a.store.RecordResult(r)
+}
+
+// BestResults returns the best (highest-WPM) result per lesson.
+func (a *AppService) BestResults() ([]LessonBest, error) {
+	return a.store.BestResults()
+}
+
+// RecentResults returns up to limit results, most recent first.
+func (a *AppService) RecentResults(limit int) ([]ExerciseResult, error) {
+	return a.store.RecentResults(limit)
+}

@@ -94,6 +94,9 @@ func main() {
 	navigate.Add("Typing Tutor").OnClick(func(ctx *application.Context) {
 		app.Event.Emit("navigate", "tutor")
 	})
+	navigate.Add("Lessons").OnClick(func(ctx *application.Context) {
+		app.Event.Emit("navigate", "lessons")
+	})
 	navigate.Add("Stats").OnClick(func(ctx *application.Context) {
 		app.Event.Emit("navigate", "stats")
 	})

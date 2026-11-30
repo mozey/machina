@@ -20,7 +20,8 @@ Go is both the application language and the packaging story. `main.go` embeds th
 The UI is a [Svelte](https://svelte.dev/) app written in [TypeScript](https://www.typescriptlang.org/) under `frontend/src`, with page switching in `App.svelte`.
 
 - `lib/keyboard` — the on-screen keyboard: physical layouts defined as data (ANSI first), finger/hand assignment attached to each key, and highlighting driven by `KeyboardEvent.code` so feedback tracks the physical key regardless of the OS layout.
-- `lib/exercise` — typing exercises.
+- `lib/exercise` — typing exercises: a pure engine, input mapping, and metrics, rendering the currently selected lesson.
+- `lib/curriculum` — the lesson catalog (an ordered list of categorized lessons) and the lesson-selection page.
 - `lib/stats` — the stats page, reading from SQLite via the backend bindings.
 - Backend bindings are imported lazily so pure-UI parts still render in a plain browser during development.
 
@@ -36,4 +37,4 @@ The frontend toolchain runs on [Deno](https://deno.com/) — there is no Node.js
 
 ## SQLite
 
-[SQLite](https://www.sqlite.org/index.html) stores local app data in `machina.db`, created next to the executable on first run. The `modernc.org/sqlite` driver is pure Go (no cgo), preserving the single-binary, cross-platform story. `db.go` owns the schema: a `meta` table tracks `schema_version`, displayed on the Stats page, with future migrations branching from it.
+[SQLite](https://www.sqlite.org/index.html) stores local app data in `machina.db`, created next to the executable on first run. The `modernc.org/sqlite` driver is pure Go (no cgo), preserving the single-binary, cross-platform story. `db.go` owns the schema: a `meta` table tracks `schema_version`, displayed on the Stats page, with future migrations branching from it. Version 2 added the `results` table, which persists every completed exercise run; the app derives per-lesson best results and the recent history shown on the Stats page from it.

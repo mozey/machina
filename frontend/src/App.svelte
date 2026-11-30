@@ -4,9 +4,16 @@
   import Exercise from "./lib/exercise/Exercise.svelte";
   import Keyboard from "./lib/keyboard/Keyboard.svelte";
   import Stats from "./lib/stats/Stats.svelte";
+  import Lessons from "./lib/curriculum/Lessons.svelte";
+  import { DEFAULT_LESSON, LESSONS } from "./lib/curriculum/lessons.ts";
 
-  let page = $state<"tutor" | "stats">("tutor");
+  let page = $state<"tutor" | "lessons" | "stats">("tutor");
   let isMac = $state(false);
+  let selectedLessonId = $state(DEFAULT_LESSON.id);
+
+  const selectedLesson = $derived(
+    LESSONS.find((l) => l.id === selectedLessonId) ?? DEFAULT_LESSON,
+  );
 
   onMount(async () => {
     // Detect macOS via the Wails runtime. The traffic-light buttons overlap the
@@ -29,7 +36,7 @@
       const { Events } = await import("@wailsio/runtime");
       Events.On("navigate", (event) => {
         const data = event.data;
-        if (data === "tutor" || data === "stats") page = data;
+        if (data === "tutor" || data === "lessons" || data === "stats") page = data;
       });
     } catch {
       // Browser mode: no Wails runtime; stay on the tutor page.
@@ -44,8 +51,17 @@
 
   <div class="flex flex-1 flex-col items-center justify-center gap-8 overflow-hidden">
     {#if page === "tutor"}
-      <Exercise />
+      <Exercise
+        lesson={selectedLesson}
+        onSelectLesson={(id) => (selectedLessonId = id)}
+        onOpenLessons={() => (page = "lessons")}
+      />
       <Keyboard />
+    {:else if page === "lessons"}
+      <Lessons
+        onSelectLesson={(id) => ((selectedLessonId = id), (page = "tutor"))}
+        onClose={() => (page = "tutor")}
+      />
     {:else}
       <Stats />
     {/if}
