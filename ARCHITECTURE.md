@@ -32,6 +32,8 @@ Styling is [Tailwind CSS](https://tailwindcss.com/) utility classes with [daisyU
 
 The frontend toolchain runs on [Deno](https://deno.com/) — there is no Node.js or npm in any workflow. `frontend/deno.json` declares dependencies (`npm:` imports) and tasks; [Vite](https://vite.dev/) drives the dev server and builds, using [esbuild](https://esbuild.github.io/) for TypeScript transforms. Wails bindings are consumed as Deno imports. Workflows that differ from standard Wails are listed in the README.
 
+> **Note:** Deno Land joined Cloudflare (announced 2026-10-09). The company will maintain the runtime with monthly bug and security releases only until around October 2027, after which its development ends. The runtime remains open source, and the plan for this project is to keep using Deno if a successor maintainer takes over its development; otherwise the frontend toolchain will need to migrate off it before support ends.
+
 ## SQLite
 
 [SQLite](https://www.sqlite.org/index.html) stores local app data in `machina.db`, created next to the executable on first run. The `modernc.org/sqlite` driver is pure Go (no cgo), preserving the single-binary, cross-platform story. `db.go` owns the schema: a `meta` table tracks `schema_version`, displayed on the Stats page, with future migrations branching from it.
