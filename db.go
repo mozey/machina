@@ -30,7 +30,11 @@ func OpenStore() (*Store, error) {
 // ensures the schema is current. Split from OpenStore so tests can use a
 // temp-dir path.
 func openStore(dbPath string) (*Store, error) {
-	db, err := sql.Open("sqlite", dbPath)
+	// busy_timeout makes concurrent writers queue instead of failing with
+	// SQLITE_BUSY: the frontend fires several binding calls concurrently (e.g.
+	// the page and lesson_id settings writes), and a silently dropped write
+	// would lose UI state.
+	db, err := sql.Open("sqlite", dbPath+"?_pragma=busy_timeout(5000)")
 	if err != nil {
 		return nil, fmt.Errorf("open sqlite: %w", err)
 	}
@@ -86,6 +90,18 @@ func migrate(db *sql.DB) error {
 			return fmt.Errorf("create results index: %w", err)
 		}
 		if _, err := db.Exec(`UPDATE meta SET value = '2' WHERE key = 'schema_version'`); err != nil {
+			return fmt.Errorf("bump schema version: %w", err)
+		}
+	}
+
+	if version < 3 {
+		if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS settings (
+			key TEXT PRIMARY KEY,
+			value TEXT NOT NULL
+		)`); err != nil {
+			return fmt.Errorf("create settings table: %w", err)
+		}
+		if _, err := db.Exec(`UPDATE meta SET value = '3' WHERE key = 'schema_version'`); err != nil {
 			return fmt.Errorf("bump schema version: %w", err)
 		}
 	}

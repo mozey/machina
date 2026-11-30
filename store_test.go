@@ -2,6 +2,7 @@ package main
 
 import (
 	"database/sql"
+	"sync"
 	"testing"
 )
 
@@ -70,7 +71,7 @@ func seedV1Database(t *testing.T) string {
 	return dbPath
 }
 
-func TestFreshDatabaseIsAtVersion2WithResultsTable(t *testing.T) {
+func TestFreshDatabaseIsAtVersion3WithResultsAndSettingsTables(t *testing.T) {
 	dbPath := t.TempDir() + "/fresh.db"
 	store, err := openStore(dbPath)
 	if err != nil {
@@ -78,15 +79,18 @@ func TestFreshDatabaseIsAtVersion2WithResultsTable(t *testing.T) {
 	}
 	defer store.Close()
 
-	if got := schemaVersion(t, dbPath); got != "2" {
-		t.Errorf("schema_version = %q, want %q", got, "2")
+	if got := schemaVersion(t, dbPath); got != "3" {
+		t.Errorf("schema_version = %q, want %q", got, "3")
 	}
 	if !hasTable(t, dbPath, "results") {
 		t.Error("results table does not exist")
 	}
+	if !hasTable(t, dbPath, "settings") {
+		t.Error("settings table does not exist")
+	}
 }
 
-func TestV1DatabaseMigratesToVersion2WithResultsTable(t *testing.T) {
+func TestV1DatabaseMigratesToVersion3WithResultsAndSettingsTables(t *testing.T) {
 	dbPath := seedV1Database(t)
 	store, err := openStore(dbPath)
 	if err != nil {
@@ -94,11 +98,159 @@ func TestV1DatabaseMigratesToVersion2WithResultsTable(t *testing.T) {
 	}
 	defer store.Close()
 
-	if got := schemaVersion(t, dbPath); got != "2" {
-		t.Errorf("schema_version = %q, want %q", got, "2")
+	if got := schemaVersion(t, dbPath); got != "3" {
+		t.Errorf("schema_version = %q, want %q", got, "3")
 	}
 	if !hasTable(t, dbPath, "results") {
 		t.Error("results table does not exist")
+	}
+	if !hasTable(t, dbPath, "settings") {
+		t.Error("settings table does not exist")
+	}
+}
+
+// seedV2Database creates a database at the v2 schema: meta with
+// schema_version '2' and the results table.
+func seedV2Database(t *testing.T) string {
+	t.Helper()
+	dbPath := t.TempDir() + "/v2.db"
+	db, err := sql.Open("sqlite", dbPath)
+	if err != nil {
+		t.Fatalf("open sqlite: %v", err)
+	}
+	defer db.Close()
+	if _, err := db.Exec(`CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)`); err != nil {
+		t.Fatalf("create meta: %v", err)
+	}
+	if _, err := db.Exec(`INSERT INTO meta (key, value) VALUES ('schema_version', '2')`); err != nil {
+		t.Fatalf("seed version: %v", err)
+	}
+	if _, err := db.Exec(`CREATE TABLE results (
+		id INTEGER PRIMARY KEY AUTOINCREMENT,
+		lesson_id TEXT NOT NULL,
+		completed_at INTEGER NOT NULL,
+		accuracy_pct REAL NOT NULL,
+		wpm INTEGER NOT NULL,
+		error_count INTEGER NOT NULL,
+		correct_count INTEGER NOT NULL,
+		total_count INTEGER NOT NULL,
+		elapsed_ms INTEGER NOT NULL
+	)`); err != nil {
+		t.Fatalf("create results: %v", err)
+	}
+	return dbPath
+}
+
+func TestV2DatabaseMigratesToVersion3WithSettingsTable(t *testing.T) {
+	dbPath := seedV2Database(t)
+	store, err := openStore(dbPath)
+	if err != nil {
+		t.Fatalf("openStore: %v", err)
+	}
+	defer store.Close()
+
+	if got := schemaVersion(t, dbPath); got != "3" {
+		t.Errorf("schema_version = %q, want %q", got, "3")
+	}
+	if !hasTable(t, dbPath, "settings") {
+		t.Error("settings table does not exist")
+	}
+}
+
+func TestSettingsReturnsEmptyNonNilMapOnFreshDatabase(t *testing.T) {
+	store := openTestStore(t)
+
+	got, err := store.Settings()
+	if err != nil {
+		t.Fatalf("Settings: %v", err)
+	}
+	if got == nil {
+		t.Fatal("Settings = nil, want an empty non-nil map")
+	}
+	if len(got) != 0 {
+		t.Errorf("len = %d, want 0", len(got))
+	}
+}
+
+func TestSetSettingPersistsAndSettingsReturnsIt(t *testing.T) {
+	store := openTestStore(t)
+
+	if err := store.SetSetting("page", "lessons"); err != nil {
+		t.Fatalf("SetSetting: %v", err)
+	}
+	if err := store.SetSetting("lesson_id", "home-fj"); err != nil {
+		t.Fatalf("SetSetting: %v", err)
+	}
+
+	got, err := store.Settings()
+	if err != nil {
+		t.Fatalf("Settings: %v", err)
+	}
+	if got["page"] != "lessons" {
+		t.Errorf("page = %q, want %q", got["page"], "lessons")
+	}
+	if got["lesson_id"] != "home-fj" {
+		t.Errorf("lesson_id = %q, want %q", got["lesson_id"], "home-fj")
+	}
+}
+
+func TestConcurrentSetSettingWritesAllSucceed(t *testing.T) {
+	store := openTestStore(t)
+
+	// Mirrors the frontend, which fires the page and lesson_id writes in the
+	// same effect run: two binding calls handled concurrently by the backend.
+	const writers = 8
+	const perWriter = 25
+	errs := make(chan error, writers*perWriter)
+	var wg sync.WaitGroup
+	for w := 0; w < writers; w++ {
+		wg.Add(1)
+		go func(w int) {
+			defer wg.Done()
+			key := "page"
+			if w%2 == 1 {
+				key = "lesson_id"
+			}
+			for i := 0; i < perWriter; i++ {
+				if err := store.SetSetting(key, "value"); err != nil {
+					errs <- err
+				}
+			}
+		}(w)
+	}
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		t.Errorf("concurrent SetSetting failed: %v", err)
+	}
+}
+
+func TestSetSettingUpsertsExistingKeyWithoutDuplicateRow(t *testing.T) {
+	store := openTestStore(t)
+
+	if err := store.SetSetting("page", "tutor"); err != nil {
+		t.Fatalf("SetSetting: %v", err)
+	}
+	if err := store.SetSetting("page", "stats"); err != nil {
+		t.Fatalf("SetSetting: %v", err)
+	}
+
+	got, err := store.Settings()
+	if err != nil {
+		t.Fatalf("Settings: %v", err)
+	}
+	if got["page"] != "stats" {
+		t.Errorf("page = %q, want %q", got["page"], "stats")
+	}
+
+	var count int
+	if err := store.db.QueryRow(
+		`SELECT COUNT(*) FROM settings WHERE key = 'page'`,
+	).Scan(&count); err != nil {
+		t.Fatalf("count rows: %v", err)
+	}
+	if count != 1 {
+		t.Errorf("row count for key 'page' = %d, want 1", count)
 	}
 }
 

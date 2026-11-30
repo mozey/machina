@@ -1,6 +1,6 @@
 # Lesson catalog and per-lesson best results
 
-Status: in-progress
+Status: done
 Created: 2026-11-30
 
 ## Context
@@ -99,7 +99,7 @@ Wails v3 generates TS types for struct params, so one struct argument keeps the 
 
 - [x] Step 8 — Update `ARCHITECTURE.md`: mention `lib/curriculum` (lesson catalog and selection) alongside `lib/exercise`, and that exercise results persist to SQLite (schema version 2, `results` table). No README update: no workflow changed.
 
-- [ ] Step 9 — Full validation (see Validation) and the manual smoke test.
+- [x] Step 9 — Full validation (see Validation) and the manual smoke test.
 
 ## Validation
 
@@ -143,6 +143,7 @@ Manual checks:
 - `DEMO_LESSON` and `exercise/lesson.test.ts` were deleted during Step 1's red phase (before the type-check could pass with the new required `category` field); the curriculum tests then failed on real assertions as intended.
 - The recorded `ExerciseResult` includes `id: 0` because the generated TS interface requires the field; the Go insert ignores it.
 - Post-implementation feedback: the lesson text is now a fixed 3-line window (`h-30 leading-10 overflow-hidden`) that keeps the current character's line aligned to the top of the window, scrolling line-by-line as soon as a line has been typed. A two-line blank spacer (`h-20`) below the text pads the scrollable overflow so the final lines of a lesson can also align to the top (a 4-line lesson in a 3-line window otherwise has only one line of scroll range). Longer lessons previously pushed the finished-state stats past the fixed card's `overflow-hidden` edge, clipping them entirely.
+- Closed 2026-11-30 at the user's request. All automated validation passed in-session (`deno task test` 51 passing, `go test ./...`, `go vet`, `deno task build`); the UI behaviors were verified interactively with the user across the feedback rounds (lesson list, prev/next, best results, scrolling, finished-state layout, close button/Escape) and via headless-Chrome screenshots. The Stats history rows and schema-version badge were the only items not explicitly re-confirmed by the user.
 - Post-implementation feedback: the lessons list gained a close button (✕ in the header) and closes on Escape (`Lessons.svelte`), with `App.svelte` wiring `onClose` back to the tutor page. Note: an edit collision occurred — `Lessons.svelte` was edited concurrently outside this session and `App.svelte` ended up with a duplicated, nested `<Lessons>` block that rendered compiled code as visible page text; the block was cleaned up and the result verified by screenshot.
 - Post-implementation feedback: the finished state did not fit the fixed card at all — headless-Chrome screenshots (via a temporary `?debug=finish` hook, removed afterwards) showed the stats clipped at the card border and the Restart button entirely cut off, because the finished block (~190px) far exceeded the ~48px of remaining footer space. Reworked to fit: the progress line is hidden when finished (redundant with results), the separate best line + "New personal best!" badge are replaced by a fourth **Best** stat in the stats box (value shown in `text-success` when the run sets a new best, `—` when none exists), stats are compacted (`py-1.5`, `stat-value text-xl` — note daisyUI 5 has no `stats-sm`), Restart is `btn-sm`, and the card body is `p-4 gap-3`. Verified by screenshot that stats + Restart fit with visible padding below.
 - The exercise view renders target spaces as plain spaces (relying on the container's `whitespace-pre-wrap` to preserve width and provide wrap points). The original nbsp substitution (`\u00a0`) made the whole lesson one unbreakable line, clipping longer lessons (e.g. "Top row words") at the card's `overflow-hidden` edge.

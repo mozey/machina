@@ -7,13 +7,44 @@
   import Lessons from "./lib/curriculum/Lessons.svelte";
   import { DEFAULT_LESSON, LESSONS } from "./lib/curriculum/lessons.ts";
 
-  let page = $state<"tutor" | "lessons" | "stats">("tutor");
+  type Page = "tutor" | "lessons" | "stats";
+
+  let page = $state<Page>("tutor");
   let isMac = $state(false);
   let selectedLessonId = $state(DEFAULT_LESSON.id);
+
+  // The Wails binding, loaded lazily so the UI still renders in a plain
+  // browser (backend null: no persistence, first-run behavior).
+  let backend: typeof import("../bindings/machina") | null = $state(null);
+  // Gates persistence until the stored UI state has been restored, so the
+  // defaults are never written over real state before that.
+  let restored = $state(false);
 
   const selectedLesson = $derived(
     LESSONS.find((l) => l.id === selectedLessonId) ?? DEFAULT_LESSON,
   );
+
+  // Restore rules: a missing key means first run (show the lessons list); an
+  // unrecognized value falls back safely when the page union or lesson
+  // catalog changes across versions.
+  function restorePage(value: string | undefined): Page {
+    if (value === undefined) return "lessons";
+    return value === "tutor" || value === "lessons" || value === "stats" ? value : "tutor";
+  }
+
+  function restoreLessonId(value: string | undefined): string {
+    if (value === undefined) return DEFAULT_LESSON.id;
+    return LESSONS.some((l) => l.id === value) ? value : DEFAULT_LESSON.id;
+  }
+
+  // Persist UI state as it changes so the app reopens where the user left
+  // off. Fire-and-forget with errors swallowed, matching the app's other
+  // binding calls.
+  $effect(() => {
+    if (!restored || !backend) return;
+    void backend.AppService.SetSetting("page", page).catch(() => {});
+    void backend.AppService.SetSetting("lesson_id", selectedLessonId).catch(() => {});
+  });
 
   onMount(async () => {
     // Detect macOS via the Wails runtime. The traffic-light buttons overlap the
@@ -38,8 +69,19 @@
         const data = event.data;
         if (data === "tutor" || data === "lessons" || data === "stats") page = data;
       });
+
+      // Restore the persisted UI state (last page and selected lesson) before
+      // anything is written back.
+      backend = await import("../bindings/machina");
+      const settings = (await backend.AppService.GetSettings()) ?? {};
+      page = restorePage(settings["page"]);
+      selectedLessonId = restoreLessonId(settings["lesson_id"]);
+      restored = true;
     } catch {
-      // Browser mode: no Wails runtime; stay on the tutor page.
+      // Browser mode: no Wails runtime; degrade to the first-run behavior
+      // (lessons list).
+      page = "lessons";
+      restored = true;
     }
   });
 </script>

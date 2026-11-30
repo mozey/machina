@@ -31,3 +31,13 @@ func (a *AppService) BestResults() ([]LessonBest, error) {
 func (a *AppService) RecentResults(limit int) ([]ExerciseResult, error) {
 	return a.store.RecentResults(limit)
 }
+
+// GetSettings returns all stored settings as a key/value map.
+func (a *AppService) GetSettings() (map[string]string, error) {
+	return a.store.Settings()
+}
+
+// SetSetting upserts one setting key/value pair.
+func (a *AppService) SetSetting(key, value string) error {
+	return a.store.SetSetting(key, value)
+}
