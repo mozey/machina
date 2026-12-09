@@ -7,3 +7,5 @@
 ## In progress
 
 ## Done
+
+- [x] 2026-12-09 Mage build & GitHub release tasks (macOS .app + Windows .exe artifacts, draft releases) — spec/done/2026-12-09-mage-build-release.md

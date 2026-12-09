@@ -91,6 +91,7 @@ as the project grows.
 | `package.json` + `package-lock.json` | `frontend/deno.json` + `frontend/deno.lock` |
 | Node bindings generated via `wails3 generate bindings` | same command, but consumed as Deno imports (`frontend/bindings/`) |
 | Vite config lives in `vite.config.js`/`.ts` | `frontend/vite.config.ts`, loaded by Deno |
+| Build/package via Task directly | `mage builddarwin` / `mage buildwindows` / `mage buildall` (Mage wraps `wails3 task`; targets are lowercase) |
 
 Key points:
 
@@ -100,3 +101,50 @@ Key points:
   the Deno-based Vite dev server.
 - See `build/Taskfile.yml` for how `install:frontend:deps`, `build:frontend`,
   and `dev:frontend` dispatch to the Deno runner.
+
+## Release
+
+Releases are driven by [Mage](https://magefile.org/) targets in `Magefile.go`,
+which wrap the per-platform `wails3 task` targets under `build/`. The version
+comes from the `VERSION` file at the repo root (currently `0.1.0`); bump it
+before cutting a release.
+
+```sh
+# from $PRO_PATH/machina
+
+# Build both release artifacts into bin/
+mage buildall
+
+# Create the git tag and a DRAFT GitHub release with the artifacts attached.
+# Requires gh (https://cli.github.com/) with `gh auth login` done at least once.
+mage release
+```
+
+`mage release` creates the `v<version>` git tag (unless it already exists), pushes the tag to `origin`, builds both artifacts, then runs `gh release create` with `--draft --generate-notes` for manual review before publishing. Artifacts:
+
+- `bin/machina-<version>-darwin-universal.zip` — the macOS universal `.app`
+  bundle zipped with `ditto` (preserves the bundle layout and resource forks)
+- `bin/machina-<version>-windows-amd64.exe` — the Windows executable
+
+There is no Linux artifact for now; `build/linux/Taskfile.yml` already supports
+Docker-based cross-compilation if it is needed later.
+
+### macOS: opening a downloaded build
+
+The macOS `.app` is ad-hoc signed (no Developer ID certificate), so Gatekeeper
+cannot verify its publisher. A copy downloaded from a release is quarantined by
+the browser and macOS blocks it with a security warning ("cannot verify the
+developer", or "damaged and can't be opened" on newer macOS). Builds run
+locally from `bin/` are not quarantined and open without a warning.
+
+To open a downloaded build, remove the quarantine attribute after unzipping:
+
+```sh
+xattr -dr com.apple.quarantine machina.app
+```
+
+Alternatively, right-click the app and choose Open, or use System Settings →
+Privacy & Security → "Open Anyway" (the right-click route may not work for the
+"damaged" variant). The proper fix is signing with a Developer ID Application
+certificate and notarizing — `build/darwin/Taskfile.yml` already has `sign` and
+`sign:notarize` targets for when that is set up.
