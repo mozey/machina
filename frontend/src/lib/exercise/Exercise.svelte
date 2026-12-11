@@ -1,6 +1,10 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { createExercise, type ExerciseSnapshot } from "./engine.ts";
+  import {
+    serializeExerciseState,
+    type PersistedExerciseState,
+  } from "./persist.ts";
   import { computeMetrics } from "./metrics.ts";
   import { keyEventToAction } from "./input.ts";
   import type { Lesson } from "./lesson.ts";
@@ -9,10 +13,12 @@
 
   let {
     lesson,
+    savedState = null,
     onSelectLesson,
     onOpenLessons,
   }: {
     lesson: Lesson;
+    savedState?: PersistedExerciseState | null;
     onSelectLesson: (id: string) => void;
     onOpenLessons: () => void;
   } = $props();
@@ -109,6 +115,43 @@
       recordedRun = false;
       if (backend) void loadBest();
     }
+  });
+
+  // Restore the persisted in-progress run once, when the saved lesson is the
+  // one on screen. Declared after the lesson-rebuild effect so the restored
+  // engine wins on mount and whenever the savedState prop arrives after the
+  // async settings fetch. `consumed` guards against resurrecting cleared or
+  // finished state after in-session lesson switches and restarts.
+  let consumed = $state(false);
+
+  $effect(() => {
+    if (!savedState || consumed || savedState.lessonId !== lesson.id) return;
+    exercise = createExercise(lesson.text, Date.now, {
+      typed: savedState.typed,
+    });
+    refresh();
+    consumed = true;
+  });
+
+  // Persist the run as it changes, debounced so typing bursts cost one write.
+  // The cleanup clears the pending timer, so lesson switches and unmounts
+  // never write a stale lesson's state. An empty typed array (after Restart)
+  // is written too — that is how the saved slot gets cancelled. Fire-and-
+  // forget with errors swallowed, matching the app's other binding calls.
+  let persistTimer: ReturnType<typeof setTimeout> | undefined;
+
+  $effect(() => {
+    const snap = snapshot;
+    const lessonId = lesson.id;
+    const b = backend;
+    if (!b) return;
+    clearTimeout(persistTimer);
+    persistTimer = setTimeout(() => {
+      void b.AppService
+        .SetSetting("exercise_state", serializeExerciseState(lessonId, snap.typed))
+        .catch(() => {});
+    }, 500);
+    return () => clearTimeout(persistTimer);
   });
 
   // Record exactly one result per finished run.

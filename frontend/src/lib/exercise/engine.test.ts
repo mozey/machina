@@ -112,3 +112,98 @@ Deno.test("reset restores ready with empty typed and null times", () => {
   assert(snap.startTime === null);
   assert(snap.endTime === null);
 });
+
+// Restore: an in-progress run is seeded from a persisted typed array.
+Deno.test("restore seeds running phase with typed preserved and no timer", () => {
+  const initial = [
+    { char: "c", correct: true },
+    { char: "x", correct: false },
+  ];
+  const ex = createExercise("cat", fakeClock(99), { typed: initial });
+  const snap = ex.snapshot();
+  assert(snap.phase === "running");
+  assertEquals(snap.typed, initial);
+  assert(snap.index === 2);
+  assert(snap.startTime === null);
+  assert(snap.endTime === null);
+});
+
+Deno.test("restore starts the timer on the first post-resume insert", () => {
+  const ex = createExercise("cat", fakeClock(99, 120), {
+    typed: [{ char: "c", correct: true }],
+  });
+  assert(ex.snapshot().startTime === null);
+
+  ex.insert("a");
+  assert(ex.snapshot().startTime === 99);
+  assert(ex.snapshot().phase === "running");
+});
+
+Deno.test("restore finishes the run when the remaining characters are typed", () => {
+  const ex = createExercise("cat", fakeClock(99, 120), {
+    typed: [{ char: "c", correct: true }],
+  });
+  ex.insert("a");
+  ex.insert("t");
+  const snap = ex.snapshot();
+  assert(snap.phase === "finished");
+  assert(snap.endTime === 120);
+  assert(snap.index === 3);
+});
+
+Deno.test("backspace after restore pops the last entry", () => {
+  const ex = createExercise("cat", fakeClock(99), {
+    typed: [
+      { char: "c", correct: true },
+      { char: "x", correct: false },
+    ],
+  });
+  ex.backspace();
+  assertEquals(ex.snapshot().typed, [{ char: "c", correct: true }]);
+  assert(ex.snapshot().index === 1);
+  assert(ex.snapshot().phase === "running");
+});
+
+Deno.test("reset after restore returns to the pristine ready state", () => {
+  const ex = createExercise("cat", fakeClock(99), {
+    typed: [{ char: "c", correct: true }],
+  });
+  ex.reset();
+  const snap = ex.snapshot();
+  assert(snap.phase === "ready");
+  assert(snap.typed.length === 0);
+  assert(snap.index === 0);
+  assert(snap.startTime === null);
+  assert(snap.endTime === null);
+});
+
+Deno.test("restore throws when typed length is not shorter than target", () => {
+  let threw = false;
+  try {
+    createExercise("cat", fakeClock(99), {
+      typed: [
+        { char: "c", correct: true },
+        { char: "a", correct: true },
+        { char: "t", correct: true },
+      ],
+    });
+  } catch {
+    threw = true;
+  }
+  assert(threw, "typed.length === target.length should throw");
+
+  threw = false;
+  try {
+    createExercise("cat", fakeClock(99), {
+      typed: [
+        { char: "c", correct: true },
+        { char: "a", correct: true },
+        { char: "t", correct: true },
+        { char: "s", correct: false },
+      ],
+    });
+  } catch {
+    threw = true;
+  }
+  assert(threw, "typed.length > target.length should throw");
+});

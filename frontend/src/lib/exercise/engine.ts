@@ -36,13 +36,23 @@ export interface Exercise {
 export function createExercise(
   target: string,
   now: () => number = Date.now,
+  initial?: { typed: readonly TypedChar[] },
 ): Exercise {
   if (target.length === 0) {
     throw new Error("exercise target must not be empty");
   }
 
-  let phase: ExercisePhase = "ready";
-  let typed: TypedChar[] = [];
+  // Restore support: seed an in-progress run from a persisted typed array.
+  // The timer deliberately does not survive the restart — startTime stays null
+  // until the first post-resume keystroke, so wall-clock time spent with the
+  // app closed never pollutes the resumed run's metrics.
+  if (initial && initial.typed.length >= target.length) {
+    throw new Error("restored typed length must be shorter than the target");
+  }
+
+  let phase: ExercisePhase =
+    initial && initial.typed.length > 0 ? "running" : "ready";
+  let typed: TypedChar[] = initial ? [...initial.typed] : [];
   let startTime: number | null = null;
   let endTime: number | null = null;
 
@@ -61,7 +71,7 @@ export function createExercise(
     insert(char) {
       if (phase === "finished") return;
 
-      if (phase === "ready") {
+      if (startTime === null) {
         startTime = now();
         phase = "running";
       }
