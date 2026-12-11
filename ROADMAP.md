@@ -2,6 +2,8 @@
 
 ## Planned
 
+- [ ] 2026-12-11 Finger position display: next-char finger label + zone highlight on the keyboard, regular/alternative toggle with info modal — spec/2026-12-11-finger-position-display.md
+
 ## In progress
 
 ## Done
