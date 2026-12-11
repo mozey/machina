@@ -12,7 +12,8 @@ export type LessonCategory =
   | "numbers"
   | "words"
   | "mixed"
-  | "sentences";
+  | "sentences"
+  | "custom";
 
 export interface Lesson {
   id: string;

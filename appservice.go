@@ -41,3 +41,18 @@ func (a *AppService) GetSettings() (map[string]string, error) {
 func (a *AppService) SetSetting(key, value string) error {
 	return a.store.SetSetting(key, value)
 }
+
+// CustomLessons returns all user-created lessons, oldest first.
+func (a *AppService) CustomLessons() ([]CustomLesson, error) {
+	return a.store.CustomLessons()
+}
+
+// SaveCustomLesson creates a custom lesson (empty id) or updates an existing one.
+func (a *AppService) SaveCustomLesson(id, title, text string) (CustomLesson, error) {
+	return a.store.SaveCustomLesson(id, title, text)
+}
+
+// DeleteCustomLesson removes one custom lesson by id.
+func (a *AppService) DeleteCustomLesson(id string) error {
+	return a.store.DeleteCustomLesson(id)
+}

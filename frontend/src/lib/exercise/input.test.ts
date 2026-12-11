@@ -63,3 +63,31 @@ Deno.test("multiple modifiers held map printable to ignore", () => {
     { type: "ignore" },
   );
 });
+
+Deno.test("Enter maps to ignore by default (single-line lessons)", () => {
+  assertEquals(keyEventToAction("Enter", false), { type: "ignore" });
+});
+
+Deno.test("Enter maps to insert newline when allowNewline is set", () => {
+  assertEquals(keyEventToAction("Enter", false, { ctrl: false, meta: false, alt: false }, { allowNewline: true }), {
+    type: "insert",
+    char: "\n",
+  });
+});
+
+Deno.test("Enter with modifiers is ignored even when allowNewline is set", () => {
+  assertEquals(
+    keyEventToAction("Enter", false, { ctrl: true, meta: false, alt: false }, { allowNewline: true }),
+    { type: "ignore" },
+  );
+  assertEquals(
+    keyEventToAction("Enter", true, { ctrl: false, meta: false, alt: false }, { allowNewline: true }),
+    { type: "ignore" },
+  );
+});
+
+Deno.test("other multi-char keys stay ignored in both modes", () => {
+  assertEquals(keyEventToAction("Shift", false, { ctrl: false, meta: false, alt: false }, { allowNewline: true }), {
+    type: "ignore",
+  });
+});

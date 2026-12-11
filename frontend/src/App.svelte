@@ -6,16 +6,24 @@
   import Stats from "./lib/stats/Stats.svelte";
   import Lessons from "./lib/curriculum/Lessons.svelte";
   import { DEFAULT_LESSON, LESSONS } from "./lib/curriculum/lessons.ts";
+  import type { Lesson } from "./lib/exercise/lesson.ts";
   import {
-    parseExerciseState,
-    type PersistedExerciseState,
-  } from "./lib/exercise/persist.ts";
+      mergeLessons,
+      type CustomLesson,
+    } from "./lib/curriculum/customLessons.ts";
+  import {
+      parseExerciseState,
+      type PersistedExerciseState,
+    } from "./lib/exercise/persist.ts";
 
   type Page = "tutor" | "lessons" | "stats";
 
   let page = $state<Page>("tutor");
   let isMac = $state(false);
   let selectedLessonId = $state(DEFAULT_LESSON.id);
+  // User-created lessons, kept raw and merged with the built-in catalog in a
+  // derived. Empty in browser mode (no backend to persist them).
+  let customLessonsRaw = $state<CustomLesson[]>([]);
   // The persisted in-progress exercise run, parsed once from settings after
   // the restore fetch; null in browser mode or on a first run.
   let savedExerciseState = $state<PersistedExerciseState | null>(null);
@@ -27,8 +35,10 @@
   // defaults are never written over real state before that.
   let restored = $state(false);
 
+  const allLessons = $derived(mergeLessons(LESSONS, customLessonsRaw));
+
   const selectedLesson = $derived(
-    LESSONS.find((l) => l.id === selectedLessonId) ?? DEFAULT_LESSON,
+    allLessons.find((l) => l.id === selectedLessonId) ?? DEFAULT_LESSON,
   );
 
   // Restore rules: a missing key means first run (show the lessons list); an
@@ -39,9 +49,9 @@
     return value === "tutor" || value === "lessons" || value === "stats" ? value : "tutor";
   }
 
-  function restoreLessonId(value: string | undefined): string {
+  function restoreLessonId(value: string | undefined, lessons: readonly Lesson[]): string {
     if (value === undefined) return DEFAULT_LESSON.id;
-    return LESSONS.some((l) => l.id === value) ? value : DEFAULT_LESSON.id;
+    return lessons.some((l) => l.id === value) ? value : DEFAULT_LESSON.id;
   }
 
   // Persist UI state as it changes so the app reopens where the user left
@@ -78,12 +88,18 @@
       });
 
       // Restore the persisted UI state (last page and selected lesson) before
-      // anything is written back.
+      // anything is written back. Custom lessons load first so the restored
+      // lesson_id can be validated against the merged catalog.
       backend = await import("../bindings/machina");
+      try {
+        customLessonsRaw = (await backend.AppService.CustomLessons()) ?? [];
+      } catch {
+        customLessonsRaw = [];
+      }
       const settings = (await backend.AppService.GetSettings()) ?? {};
       page = restorePage(settings["page"]);
-      selectedLessonId = restoreLessonId(settings["lesson_id"]);
-      savedExerciseState = parseExerciseState(settings["exercise_state"], LESSONS);
+      selectedLessonId = restoreLessonId(settings["lesson_id"], allLessons);
+      savedExerciseState = parseExerciseState(settings["exercise_state"], allLessons);
       restored = true;
     } catch {
       // Browser mode: no Wails runtime; degrade to the first-run behavior
@@ -112,6 +128,14 @@
       <Lessons
         onSelectLesson={(id) => ((selectedLessonId = id), (page = "tutor"))}
         onClose={() => (page = "tutor")}
+        lessons={allLessons}
+        onCustomLessonsChanged={() => {
+          if (!backend) return;
+          backend.AppService
+            .CustomLessons()
+            .then((custom) => (customLessonsRaw = custom ?? []))
+            .catch(() => {});
+        }}
       />
     {:else}
       <Stats />

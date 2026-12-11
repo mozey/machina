@@ -89,7 +89,7 @@ as the project grows.
 | `npm install` (or `npm run dev`) | `deno install` / `deno task dev` in `frontend/` |
 | `wails3 dev` with npm | `wails3 task dev` (wraps the Deno frontend via `build/Taskfile.yml`) |
 | `package.json` + `package-lock.json` | `frontend/deno.json` + `frontend/deno.lock` |
-| Node bindings generated via `wails3 generate bindings` | same command, but consumed as Deno imports (`frontend/bindings/`) |
+| Node bindings generated via `wails3 generate bindings` | `wails3 generate bindings -ts` (TypeScript output), consumed as Deno imports (`frontend/bindings/`) |
 | Vite config lives in `vite.config.js`/`.ts` | `frontend/vite.config.ts`, loaded by Deno |
 | Build/package via Task directly | `mage builddarwin` / `mage buildwindows` / `mage buildall` (Mage wraps `wails3 task`; targets are lowercase) |
 

@@ -2,11 +2,11 @@
 
 ## Planned
 
-- [ ] 2026-12-09 Custom lessons: create from txt file or manual entry, edit, delete — spec/2026-12-09-custom-lessons-from-txt.md
-
 ## In progress
 
 ## Done
+
+- [x] 2026-12-09 Custom lessons: create from txt file or manual entry, edit, delete — spec/done/2026-12-09-custom-lessons-from-txt.md
 
 - [x] 2026-12-11 Resume in-progress exercise state across app restarts (typed chars incl. errors) — spec/done/2026-12-11-resume-exercise-state.md
 - [x] 2026-12-09 Mage build & GitHub release tasks (macOS .app + Windows .exe artifacts, draft releases) — spec/done/2026-12-09-mage-build-release.md

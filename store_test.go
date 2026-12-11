@@ -71,7 +71,7 @@ func seedV1Database(t *testing.T) string {
 	return dbPath
 }
 
-func TestFreshDatabaseIsAtVersion3WithResultsAndSettingsTables(t *testing.T) {
+func TestFreshDatabaseIsAtVersion4WithResultsAndSettingsTables(t *testing.T) {
 	dbPath := t.TempDir() + "/fresh.db"
 	store, err := openStore(dbPath)
 	if err != nil {
@@ -79,8 +79,8 @@ func TestFreshDatabaseIsAtVersion3WithResultsAndSettingsTables(t *testing.T) {
 	}
 	defer store.Close()
 
-	if got := schemaVersion(t, dbPath); got != "3" {
-		t.Errorf("schema_version = %q, want %q", got, "3")
+	if got := schemaVersion(t, dbPath); got != "4" {
+		t.Errorf("schema_version = %q, want %q", got, "4")
 	}
 	if !hasTable(t, dbPath, "results") {
 		t.Error("results table does not exist")
@@ -88,9 +88,12 @@ func TestFreshDatabaseIsAtVersion3WithResultsAndSettingsTables(t *testing.T) {
 	if !hasTable(t, dbPath, "settings") {
 		t.Error("settings table does not exist")
 	}
+	if !hasTable(t, dbPath, "custom_lessons") {
+		t.Error("custom_lessons table does not exist")
+	}
 }
 
-func TestV1DatabaseMigratesToVersion3WithResultsAndSettingsTables(t *testing.T) {
+func TestV1DatabaseMigratesToVersion4WithResultsAndSettingsTables(t *testing.T) {
 	dbPath := seedV1Database(t)
 	store, err := openStore(dbPath)
 	if err != nil {
@@ -98,14 +101,17 @@ func TestV1DatabaseMigratesToVersion3WithResultsAndSettingsTables(t *testing.T) 
 	}
 	defer store.Close()
 
-	if got := schemaVersion(t, dbPath); got != "3" {
-		t.Errorf("schema_version = %q, want %q", got, "3")
+	if got := schemaVersion(t, dbPath); got != "4" {
+		t.Errorf("schema_version = %q, want %q", got, "4")
 	}
 	if !hasTable(t, dbPath, "results") {
 		t.Error("results table does not exist")
 	}
 	if !hasTable(t, dbPath, "settings") {
 		t.Error("settings table does not exist")
+	}
+	if !hasTable(t, dbPath, "custom_lessons") {
+		t.Error("custom_lessons table does not exist")
 	}
 }
 
@@ -141,7 +147,7 @@ func seedV2Database(t *testing.T) string {
 	return dbPath
 }
 
-func TestV2DatabaseMigratesToVersion3WithSettingsTable(t *testing.T) {
+func TestV2DatabaseMigratesToVersion4WithSettingsTable(t *testing.T) {
 	dbPath := seedV2Database(t)
 	store, err := openStore(dbPath)
 	if err != nil {
@@ -149,11 +155,14 @@ func TestV2DatabaseMigratesToVersion3WithSettingsTable(t *testing.T) {
 	}
 	defer store.Close()
 
-	if got := schemaVersion(t, dbPath); got != "3" {
-		t.Errorf("schema_version = %q, want %q", got, "3")
+	if got := schemaVersion(t, dbPath); got != "4" {
+		t.Errorf("schema_version = %q, want %q", got, "4")
 	}
 	if !hasTable(t, dbPath, "settings") {
 		t.Error("settings table does not exist")
+	}
+	if !hasTable(t, dbPath, "custom_lessons") {
+		t.Error("custom_lessons table does not exist")
 	}
 }
 

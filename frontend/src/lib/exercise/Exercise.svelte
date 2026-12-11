@@ -167,6 +167,10 @@
       ctrl: event.ctrlKey,
       meta: event.metaKey,
       alt: event.altKey,
+    }, {
+      // Multi-line lessons (custom ones) type their paragraph breaks with
+      // Enter; built-in lessons are single-line, so Enter stays a no-op.
+      allowNewline: lesson.text.includes("\n"),
     });
 
     if (action.type === "insert") {

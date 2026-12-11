@@ -106,6 +106,21 @@ func migrate(db *sql.DB) error {
 		}
 	}
 
+	if version < 4 {
+		if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS custom_lessons (
+			id TEXT PRIMARY KEY,
+			title TEXT NOT NULL,
+			text TEXT NOT NULL,
+			created_at INTEGER NOT NULL,
+			updated_at INTEGER NOT NULL
+		)`); err != nil {
+			return fmt.Errorf("create custom_lessons table: %w", err)
+		}
+		if _, err := db.Exec(`UPDATE meta SET value = '4' WHERE key = 'schema_version'`); err != nil {
+			return fmt.Errorf("bump schema version: %w", err)
+		}
+	}
+
 	return nil
 }
 
