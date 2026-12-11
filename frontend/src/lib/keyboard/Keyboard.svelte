@@ -2,6 +2,16 @@
   import { ANSI } from "./layout.ts";
   import { layoutPositions } from "./geometry.ts";
   import { createKeyboardState } from "./state.ts";
+  import { zoneCodesForChar, type FingerMethod } from "./fingers.ts";
+
+  let {
+    nextChar = null,
+    method = "regular",
+  }: {
+    /** Next character to type; null hides the finger hint entirely. */
+    nextChar?: string | null;
+    method?: FingerMethod;
+  } = $props();
 
   // Unit-grid scale: 1 key unit rendered at this many SVG pixels.
   const UNIT = 48;
@@ -11,6 +21,12 @@
 
   const keyboard = createKeyboardState();
   const rows = layoutPositions(ANSI);
+
+  // Work zone of the finger that types the next character; null when no next
+  // character is known or it is not producible on the layout. The finger-name
+  // label is rendered by the parent (App.svelte), beside the keyboard.
+  const zone = $derived(zoneCodesForChar(nextChar ?? "", method));
+  const zoneSet = $derived(zone ? new Set(zone) : null);
 
   const maxWidth = Math.max(
     ...rows.map((row) => row[row.length - 1].x + row[row.length - 1].w),
@@ -67,7 +83,14 @@
       {@const y = PADDING + rowIndex * ROW_HEIGHT}
       {@const w = pos.w * UNIT - GAP}
       {@const active = pressed.includes(pos.key.code)}
-      <g class={active ? "key active" : "key"}>
+      {@const inZone = zoneSet?.has(pos.key.code) ?? false}
+      <g
+        class={active
+          ? "key active"
+          : inZone
+            ? "key zone"
+            : "key"}
+      >
         <rect {x} {y} width={w} height={ROW_HEIGHT - GAP} rx="6" />
         {#if pos.key.label}
           <text
@@ -97,6 +120,11 @@
     user-select: none;
   }
 
+  .key.zone rect {
+    fill: #52525b;
+  }
+
+  /* Declared after .key.zone so the pressed-key yellow stays dominant. */
   .key.active rect {
     fill: #fbbf24;
     stroke: #fbbf24;

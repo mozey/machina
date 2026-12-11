@@ -53,10 +53,12 @@ func main() {
 	app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:  "machina",
 		Width:  1100,
-		Height: 720,
-		// Fixed-size window sized to fit the lesson + keyboard (and the Stats
-		// page) without scrolling. The hidden-inset title bar reserves a 50px
-		// band at the top on macOS, so the usable height is ~720px minus 50px.
+		Height: 780,
+		// Fixed-size window sized to fit the lesson + keyboard with the finger
+		// label and method picker stacked under it (and the Stats page) without
+		// scrolling. The hidden-inset title bar reserves a 50px band at the top
+		// on macOS, so the usable height is the window height minus 50px. 780px
+		// leaves ~24px of slack below the finished-state stats/Restart button.
 		DisableResize: true,
 		Mac: application.MacWindow{
 			InvisibleTitleBarHeight: 50,

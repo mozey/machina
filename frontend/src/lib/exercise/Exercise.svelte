@@ -16,11 +16,13 @@
     savedState = null,
     onSelectLesson,
     onOpenLessons,
+    onNextCharChange,
   }: {
     lesson: Lesson;
     savedState?: PersistedExerciseState | null;
     onSelectLesson: (id: string) => void;
     onOpenLessons: () => void;
+    onNextCharChange?: (char: string | null) => void;
   } = $props();
 
   // The Wails binding, loaded lazily so the exercise still works in a plain
@@ -160,6 +162,19 @@
       recordedRun = true;
       void recordResult();
     }
+  });
+
+  // Report the next character to type on every keystroke, restart, and lesson
+  // change, so the keyboard can show the finger hint. This includes the ready
+  // phase, so the hint for the first character is visible before typing
+  // starts; null when finished or out of bounds.
+  $effect(() => {
+    if (!onNextCharChange) return;
+    const char =
+      snapshot.phase !== "finished" && snapshot.index < snapshot.target.length
+        ? snapshot.target[snapshot.index]
+        : null;
+    onNextCharChange(char);
   });
 
   function onKeyDown(event: KeyboardEvent) {

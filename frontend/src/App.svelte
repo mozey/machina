@@ -3,6 +3,13 @@
   import { System } from "@wailsio/runtime";
   import Exercise from "./lib/exercise/Exercise.svelte";
   import Keyboard from "./lib/keyboard/Keyboard.svelte";
+  import MethodPicker from "./lib/keyboard/MethodPicker.svelte";
+  import {
+    FINGER_LABELS,
+    fingerForCode,
+    type FingerMethod,
+  } from "./lib/keyboard/fingers.ts";
+  import { charToKey } from "./lib/keyboard/chars.ts";
   import Stats from "./lib/stats/Stats.svelte";
   import Lessons from "./lib/curriculum/Lessons.svelte";
   import { DEFAULT_LESSON, LESSONS } from "./lib/curriculum/lessons.ts";
@@ -21,6 +28,10 @@
   let page = $state<Page>("tutor");
   let isMac = $state(false);
   let selectedLessonId = $state(DEFAULT_LESSON.id);
+  let fingerMethod = $state<FingerMethod>("regular");
+  // Next character to type, reported by Exercise so the keyboard can show the
+  // finger hint. Null before typing starts and when a run finishes.
+  let nextChar = $state<string | null>(null);
   // User-created lessons, kept raw and merged with the built-in catalog in a
   // derived. Empty in browser mode (no backend to persist them).
   let customLessonsRaw = $state<CustomLesson[]>([]);
@@ -36,6 +47,14 @@
   let restored = $state(false);
 
   const allLessons = $derived(mergeLessons(LESSONS, customLessonsRaw));
+
+  // Name of the finger that types the next character; null when unmappable.
+  // Rendered under the keyboard with a reserved line height (no layout shift).
+  const fingerLabel = $derived.by(() => {
+    const mapped = charToKey(nextChar ?? "");
+    if (!mapped) return null;
+    return FINGER_LABELS[fingerForCode(mapped.code, fingerMethod)];
+  });
 
   const selectedLesson = $derived(
     allLessons.find((l) => l.id === selectedLessonId) ?? DEFAULT_LESSON,
@@ -54,6 +73,10 @@
     return lessons.some((l) => l.id === value) ? value : DEFAULT_LESSON.id;
   }
 
+  function restoreFingerMethod(value: string | undefined): FingerMethod {
+    return value === "alternative" ? "alternative" : "regular";
+  }
+
   // Persist UI state as it changes so the app reopens where the user left
   // off. Fire-and-forget with errors swallowed, matching the app's other
   // binding calls.
@@ -61,6 +84,7 @@
     if (!restored || !backend) return;
     void backend.AppService.SetSetting("page", page).catch(() => {});
     void backend.AppService.SetSetting("lesson_id", selectedLessonId).catch(() => {});
+    void backend.AppService.SetSetting("finger_method", fingerMethod).catch(() => {});
   });
 
   onMount(async () => {
@@ -99,6 +123,7 @@
       const settings = (await backend.AppService.GetSettings()) ?? {};
       page = restorePage(settings["page"]);
       selectedLessonId = restoreLessonId(settings["lesson_id"], allLessons);
+      fingerMethod = restoreFingerMethod(settings["finger_method"]);
       savedExerciseState = parseExerciseState(settings["exercise_state"], allLessons);
       restored = true;
     } catch {
@@ -115,15 +140,25 @@
     <div class="h-12.5 [--wails-draggable:drag]" aria-hidden="true"></div>
   {/if}
 
-  <div class="flex flex-1 flex-col items-center justify-center gap-8 overflow-hidden">
+  <div class="flex flex-1 flex-col items-center justify-center gap-4 overflow-hidden">
     {#if page === "tutor"}
       <Exercise
         lesson={selectedLesson}
         savedState={savedExerciseState}
         onSelectLesson={(id) => (selectedLessonId = id)}
         onOpenLessons={() => (page = "lessons")}
+        onNextCharChange={(c) => (nextChar = c)}
       />
-      <Keyboard />
+      <!-- Finger label + method picker stacked under the keyboard. The label
+           keeps a reserved line height so its content changes never shift the
+           layout; the 780px window leaves slack for the finished-state UI. -->
+      <div class="flex flex-col items-center gap-1">
+        <Keyboard nextChar={nextChar} method={fingerMethod} />
+        <p class="h-5 text-sm leading-5 text-base-content/70" aria-live="polite">
+          {fingerLabel ?? ""}
+        </p>
+        <MethodPicker method={fingerMethod} onToggle={(m) => (fingerMethod = m)} />
+      </div>
     {:else if page === "lessons"}
       <Lessons
         onSelectLesson={(id) => ((selectedLessonId = id), (page = "tutor"))}
