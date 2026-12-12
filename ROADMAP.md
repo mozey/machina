@@ -8,6 +8,8 @@
 
 ## Done
 
+- [x] 2026-12-12 Demo video GIF at the top of the README, scripted recording via `mage demovideo` — spec/done/2026-12-12-demo-video-gif.md
+
 - [x] 2026-12-12 Linux release builds: amd64 binary artifact via Docker cross-compilation, `mage buildlinux` + three-artifact release — spec/done/2026-12-12-linux-release-builds.md
 
 - [x] 2026-12-12 Stats progress graph: WPM + accuracy over time, lesson filter, hover crosshair, Stats button on tutor page — spec/done/2026-12-12-stats-progress-graph.md

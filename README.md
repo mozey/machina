@@ -4,6 +4,8 @@ Cross-platform typing tutor inspired by [stamina](https://typingsoft.com/stamina
 
 My motivation for doing this project is partly to learn the underlying technologies as described in [ARCHITECTURE.md](ARCHITECTURE.md), and to practise developing with artificial intelligence: each feature is planned as a self-contained markdown spec in [spec/](spec/) — context, design decisions, verifiable steps, validation commands — then handed off to an AI agent in a fresh session to implement. Completed specs are archived in [spec/done/](spec/done/); the conventions for this workflow (planning, spec lifecycle, roadmap sync, handoff prompt) are defined in my global agent instructions.
 
+![machina typing tutor demo](docs/demo.gif)
+
 ## Quick Start
 
 ```sh
@@ -101,6 +103,19 @@ Key points:
   the Deno-based Vite dev server.
 - See `build/Taskfile.yml` for how `install:frontend:deps`, `build:frontend`,
   and `dev:frontend` dispatch to the Deno runner.
+
+## Demo video
+
+The demo GIF at the top of this README is regenerated with:
+
+```sh
+# from $PRO_PATH/machina (macOS only)
+mage demovideo
+```
+
+The target rebuilds the app unless `bin/machina` is already a macOS binary (delete it to force a fresh build), stages a throwaway copy under `bin/demo/` with a seeded database (~6 weeks of practice history so the Stats graph looks real — the user's own `machina.db` is never touched), drives the app with scripted keystrokes, a method-picker click, and Navigate-menu clicks while recording the window region with `screencapture`, then encodes the recording to `docs/demo.gif` and a full-quality `bin/demo.mp4` (usable for a GitHub user-attachments upload). Everything under `bin/demo/` is removed afterwards.
+
+First run on a machine requires three one-time macOS permissions for the terminal host running mage: **Automation** (Apple events to System Events), **Accessibility** (synthesised clicks/keystrokes), and **Screen Recording**. `mage recordingPermsGrant` checks all three programmatically (System Events probe, `AXIsProcessTrusted`, `CGPreflightScreenCaptureAccess`) and opens the matching System Settings pane for any that are missing (macOS has no supported way to grant TCC permissions silently from the terminal — `tccutil` can only reset — so the toggles stay manual; a freshly granted Screen Recording permission only takes effect after restarting the host app). It prints `Permissions Granted` once every check passes. TCC grants attach to the app hosting the terminal, so both targets are host-relative: they always operate on exactly the app hosting the terminal that runs them (detected from the process chain, e.g. `dev.zed.Zed` for Zed's agent terminal or `com.googlecode.iterm2` for iTerm2) and never on anything else. Run `mage recordingPermsGrant` from the same terminal as `mage demovideo` and the grants land where the recording needs them. After recording, `mage recordingPermsRevoke` resets all three for that host, equivalent to `tccutil reset <service> <host-bundle-id>` for ScreenCapture, Accessibility, and AppleEvents Detection handles server-style terminals too (iTerm2 3.7+ runs shells under a detached `iTermServer` process outside the app bundle: the vendor is derived from the server path and matched against running app binaries). When detection still cannot resolve uniquely — e.g. ssh — revoke aborts rather than guessing, and `PERMS_HOST_BUNDLE=<bundle-id>` can pin the host explicitly for either target.
 
 ## Release
 
