@@ -4,6 +4,8 @@
 
 ## In progress
 
+- [ ] 2026-12-12 Wireframe hands flanking the keyboard, active finger outlined yellow — spec/2026-12-12-wireframe-hands.md
+
 ## Done
 
 - [x] 2026-12-11 Finger position display: next-char finger label + zone highlight on the keyboard, regular/alternative toggle with info modal — spec/done/2026-12-11-finger-position-display.md

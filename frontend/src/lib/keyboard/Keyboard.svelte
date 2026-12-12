@@ -2,7 +2,8 @@
   import { ANSI } from "./layout.ts";
   import { layoutPositions } from "./geometry.ts";
   import { createKeyboardState } from "./state.ts";
-  import { zoneCodesForChar, type FingerMethod } from "./fingers.ts";
+  import { fingerForChar, zoneCodesForChar, type FingerMethod } from "./fingers.ts";
+  import { HANDS, HAND_BOX, handTilt } from "./hands.ts";
 
   let {
     nextChar = null,
@@ -28,11 +29,32 @@
   const zone = $derived(zoneCodesForChar(nextChar ?? "", method));
   const zoneSet = $derived(zone ? new Set(zone) : null);
 
+  // Finger that types the next character; outlines on the wireframe hands.
+  const activeFinger = $derived(fingerForChar(nextChar ?? "", method));
+
   const maxWidth = Math.max(
     ...rows.map((row) => row[row.length - 1].x + row[row.length - 1].w),
   );
-  const width = PADDING * 2 + maxWidth * UNIT;
+
+  // Hand areas flank the keyboard: ~3 key units each, separated by a half-unit
+  // gap so the hands never crowd the outer column, even when tilted inwards.
+  const HAND_SCALE = 1.02;
+  const handArea = 3 * UNIT;
+  const handGap = 0.5 * UNIT;
+  const handWidth = HAND_BOX.width * HAND_SCALE;
+  const keyboardX = PADDING + handArea + handGap;
+  const width = PADDING * 2 + (handArea + handGap) * 2 + maxWidth * UNIT;
   const height = PADDING * 2 + rows.length * ROW_HEIGHT;
+  // Center each hand vertically in the keyboard's inner height.
+  const handY = PADDING + (rows.length * ROW_HEIGHT - HAND_BOX.height * HAND_SCALE) / 2;
+  const handX = (side: "left" | "right") =>
+    side === "left"
+      ? PADDING + (handArea - handWidth) / 2
+      : keyboardX + maxWidth * UNIT + handGap + (handArea - handWidth) / 2;
+  const handSides: readonly ("left" | "right")[] = ["left", "right"];
+
+  // The method's hand tilt (straight vs bent wrist) is baked into the paths.
+  const hands = $derived(HANDS[method]);
 
   // Svelte-reactive mirror of the pure state. Reassigned after every mutation
   // so the view re-renders; the Set-backed state stays the source of truth.
@@ -77,9 +99,25 @@
   role="img"
   aria-label="On-screen keyboard"
 >
+  {#each handSides as side (side)}
+    <g
+      class="hand"
+      aria-hidden="true"
+      transform="translate({handX(side)} {handY}) scale({HAND_SCALE})"
+    >
+      <path class="forearm" d={hands[side].forearm} />
+      <path class="palm" d={hands[side].palm} />
+      {#each Object.entries(hands[side].fingers) as [finger, d] (finger)}
+        <path
+          class={finger === activeFinger ? "finger finger-active" : "finger"}
+          {d}
+        />
+      {/each}
+    </g>
+  {/each}
   {#each rows as row, rowIndex}
     {#each row as pos (pos.key.code)}
-      {@const x = PADDING + pos.x * UNIT}
+      {@const x = keyboardX + pos.x * UNIT}
       {@const y = PADDING + rowIndex * ROW_HEIGHT}
       {@const w = pos.w * UNIT - GAP}
       {@const active = pressed.includes(pos.key.code)}
@@ -108,6 +146,21 @@
 </svg>
 
 <style>
+  .hand path {
+    fill: none;
+    stroke: #52525b;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: stroke 80ms ease;
+  }
+
+  /* Same yellow as the key zone highlight; outline only, never a fill, so the
+     pressed-key yellow stays dominant. */
+  .hand path.finger-active {
+    stroke: #fbbf24;
+  }
+
   .key rect {
     fill: #3f3f46;
     stroke: #52525b;

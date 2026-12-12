@@ -107,6 +107,19 @@ export function zoneCodesForChar(
     .map((k) => k.code);
 }
 
+/**
+ * Finger that types `char` under `method`; null when the character is not
+ * producible on the layout. Drives the wireframe-hand highlight.
+ */
+export function fingerForChar(
+  char: string,
+  method: FingerMethod,
+): Finger | null {
+  const mapped = charToKey(char);
+  if (!mapped) return null;
+  return fingerForCode(mapped.code, method);
+}
+
 export const FINGER_LABELS: Record<Finger, string> = {
   LP: "Left pinky",
   LR: "Left ring",
