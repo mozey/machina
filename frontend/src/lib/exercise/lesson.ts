@@ -13,6 +13,7 @@ export type LessonCategory =
   | "words"
   | "mixed"
   | "sentences"
+  | "scales"
   | "custom";
 
 export interface Lesson {

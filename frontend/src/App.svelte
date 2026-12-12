@@ -74,7 +74,7 @@
   }
 
   function restoreFingerMethod(value: string | undefined): FingerMethod {
-    return value === "alternative" ? "alternative" : "regular";
+    return value === "alternative" || value === "mozey" ? value : "regular";
   }
 
   // Persist UI state as it changes so the app reopens where the user left

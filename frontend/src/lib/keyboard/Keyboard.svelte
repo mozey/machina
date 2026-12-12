@@ -111,7 +111,7 @@
   .key rect {
     fill: #3f3f46;
     stroke: #52525b;
-    transition: fill 80ms ease;
+    transition: fill 80ms ease, stroke 80ms ease;
   }
 
   .key text {
@@ -122,6 +122,12 @@
 
   .key.zone rect {
     fill: #52525b;
+    stroke: #fbbf24;
+    stroke-width: 1.5;
+  }
+
+  .key.zone text {
+    fill: #ffffff;
   }
 
   /* Declared after .key.zone so the pressed-key yellow stays dominant. */

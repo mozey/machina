@@ -183,8 +183,9 @@
       meta: event.metaKey,
       alt: event.altKey,
     }, {
-      // Multi-line lessons (custom ones) type their paragraph breaks with
-      // Enter; built-in lessons are single-line, so Enter stays a no-op.
+      // Multi-line lessons (custom ones and the built-in scales) type their
+      // paragraph breaks with Enter; the other built-in lessons are
+      // single-line, so Enter stays a no-op.
       allowNewline: lesson.text.includes("\n"),
     });
 
@@ -276,9 +277,7 @@
     {/if}
 
     <div class="flex flex-1 flex-col items-center justify-center gap-3">
-      {#if snapshot.phase === "ready"}
-        <p class="text-base-content/70">Type to start</p>
-      {:else if snapshot.phase === "finished"}
+      {#if snapshot.phase === "finished"}
         <div class="stats stats-vertical shadow sm:stats-horizontal">
           <div class="stat py-1.5">
             <div class="stat-title">Accuracy</div>
@@ -299,9 +298,11 @@
             </div>
           </div>
         </div>
-
-        <button class="btn btn-primary btn-sm" onclick={restart}>Restart</button>
       {/if}
+
+      <!-- Always visible: a run can be restarted mid-lesson, not just after
+           finishing. -->
+      <button class="btn btn-primary btn-sm" onclick={restart}>Restart</button>
     </div>
   </div>
 </div>

@@ -2,8 +2,8 @@ import type { Lesson } from "../exercise/lesson.ts";
 
 /**
  * The lesson catalog, in teaching order: home row, top row, bottom row,
- * numbers, words, mixed, sentences. Array order is the progression; there is
- * no separate `order` field.
+ * numbers, words, mixed, sentences, scales. Array order is the progression;
+ * there is no separate `order` field.
  *
  * Drill and word lessons are hand-written (short common-word lists are
  * uncopyrightable facts). The `sentences` lesson quotes public-domain
@@ -13,6 +13,17 @@ import type { Lesson } from "../exercise/lesson.ts";
  *   A Tale of Two Cities (1859).
  * - "It is a truth universally acknowledged, ..." — Jane Austen, Pride and
  *   Prejudice (1813).
+ *
+ * The scale lessons walk every finger's number and letter keys from the left
+ * pinky to the right pinky, one line per finger, each finger's characters
+ * joined without spaces. Punctuation and symbols are deliberately left out:
+ * their placement varies too much between QWERTY keyboards, so users figure
+ * those out on their own keyboard. The texts mirror the finger tables in
+ * `lib/keyboard/` — regular from `layout.ts`, alternative from the override in
+ * `fingers.ts`, Mozey from the Mozey override in `fingers.ts` — so the
+ * on-screen keyboard's zone highlight always agrees with
+ * the line being typed; `curriculum.test.ts` derives the expected lines from
+ * those tables.
  */
 export const LESSONS: Lesson[] = [
   {
@@ -86,6 +97,24 @@ export const LESSONS: Lesson[] = [
     title: "Sentences",
     text: "It was the best of times, it was the worst of times. It is a truth universally acknowledged, that a single man in possession of a good fortune, must be in want of a wife.",
     category: "sentences",
+  },
+  {
+    id: "scales-regular",
+    title: "Scales — regular positioning",
+    text: "1qaz 1qaz\n2wsx 2wsx\n3edc 3edc\n45rtfgvb 45rtfgvb\n67yuhjnm 67yuhjnm\n8ik 8ik\n9ol 9ol\n0p 0p",
+    category: "scales",
+  },
+  {
+    id: "scales-alternative",
+    title: "Scales — alternative positioning",
+    text: "12qwasz 12qwasz\n3edx 3edx\n45rtfgc 45rtfgc\n6vb 6vb\nnm nm\n78yuhj 78yuhj\n9ik 9ik\n0opl 0opl",
+    category: "scales",
+  },
+  {
+    id: "scales-mozey",
+    title: "Scales — Mozey positioning",
+    text: "12qwasz 12qwasz\n3edx 3edx\n45rfc 45rfc\ntgvb tgvb\n6yhn 6yhn\n7ujm 7ujm\n89ik 89ik\n0opl 0opl",
+    category: "scales",
   },
 ];
 

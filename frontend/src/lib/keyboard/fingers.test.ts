@@ -26,10 +26,35 @@ Deno.test("fingerForCode: traditional mapping unchanged under regular", () => {
   assertEquals(fingerForCode("KeyJ", "regular"), "RI");
 });
 
+Deno.test("fingerForCode: mozey home keys match the alternative ones", () => {
+  assertEquals(fingerForCode("KeyS", "mozey"), "LP");
+  assertEquals(fingerForCode("KeyD", "mozey"), "LR");
+  assertEquals(fingerForCode("KeyF", "mozey"), "LM");
+  assertEquals(fingerForCode("KeyV", "mozey"), "LI");
+  assertEquals(fingerForCode("KeyN", "mozey"), "RI");
+  assertEquals(fingerForCode("KeyJ", "mozey"), "RM");
+  assertEquals(fingerForCode("KeyK", "mozey"), "RR");
+  assertEquals(fingerForCode("KeyL", "mozey"), "RP");
+});
+
+Deno.test("fingerForCode: mozey zone boundaries differ from alternative", () => {
+  // Left index takes T G from the left middle; 5 stays on the left middle.
+  assertEquals(fingerForCode("Digit5", "mozey"), "LM");
+  assertEquals(fingerForCode("KeyT", "mozey"), "LI");
+  assertEquals(fingerForCode("KeyG", "mozey"), "LI");
+  // Right index takes 6 (from the left index) and Y H (from the right middle).
+  assertEquals(fingerForCode("Digit6", "mozey"), "RI");
+  assertEquals(fingerForCode("KeyY", "mozey"), "RI");
+  assertEquals(fingerForCode("KeyH", "mozey"), "RI");
+  // Right middle takes M from the right index; right ring takes 8.
+  assertEquals(fingerForCode("KeyM", "mozey"), "RM");
+  assertEquals(fingerForCode("Digit8", "mozey"), "RR");
+});
+
 Deno.test("fingerForCode: every ANSI key resolves under both methods", () => {
   for (const row of ANSI.rows) {
     for (const key of row) {
-      for (const method of ["regular", "alternative"] as const) {
+      for (const method of ["regular", "alternative", "mozey"] as const) {
         const finger = fingerForCode(key.code, method);
         if (!finger) {
           throw new Error(`no finger for ${key.code} under ${method}`);

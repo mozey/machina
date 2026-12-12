@@ -1,12 +1,14 @@
 /**
  * Finger assignment and work-zone derivation for the on-screen keyboard.
  *
- * Two methods are supported:
+ * Two base methods plus a variation are supported:
  * - `"regular"`: classic touch typing, home row `ASDF` / `JKL;` — the per-key
  *   `finger` field in `layout.ts` already encodes this.
  * - `"alternative"`: Stamina-style positioning, home keys `SDFV` / `NJKL`
  *   (index fingers rest one key lower for a more natural hand angle). Expressed
  *   as an explicit override table on top of the traditional mapping.
+ * - `"mozey"`: a variation on the alternative method with the same home keys
+ *   but shifted zone boundaries (see `MOZEY_OVERRIDE`).
  *
  * Pure, framework-free data and helpers; `Keyboard.svelte` renders what these
  * derive.
@@ -15,7 +17,7 @@
 import { ANSI, type Finger } from "./layout.ts";
 import { charToKey } from "./chars.ts";
 
-export type FingerMethod = "regular" | "alternative";
+export type FingerMethod = "regular" | "alternative" | "mozey";
 
 /**
  * Keys whose finger assignment differs from the traditional one under the
@@ -61,13 +63,31 @@ const ALTERNATIVE_OVERRIDE: Record<string, Finger> = {
   KeyL: "RP",
 };
 
+/**
+ * Mozey positioning: a variation on the alternative method with the same home
+ * keys `SDFV` / `NJKL`, but shifted zone boundaries — the left index takes
+ * `T G` from the left middle, the right index takes `6 Y H` (`6` from the
+ * left index, `Y H` from the right middle), the right middle takes `M`, and
+ * the right ring takes `8`. Punctuation keeps its alternative assignment; the
+ * scale lesson drills digits and letters only.
+ */
+const MOZEY_OVERRIDE: Record<string, Finger> = {
+  ...ALTERNATIVE_OVERRIDE,
+  KeyT: "LI",
+  KeyG: "LI",
+  Digit6: "RI",
+  KeyY: "RI",
+  KeyH: "RI",
+  KeyM: "RM",
+  Digit8: "RR",
+};
+
 export function fingerForCode(code: string, method: FingerMethod): Finger {
   const key = ANSI.rows.flat().find((k) => k.code === code);
   if (!key) throw new Error(`unknown key code: ${code}`);
-  if (method === "alternative") {
-    return ALTERNATIVE_OVERRIDE[code] ?? key.finger;
-  }
-  return key.finger;
+  if (method === "regular") return key.finger;
+  const override = method === "alternative" ? ALTERNATIVE_OVERRIDE : MOZEY_OVERRIDE;
+  return override[code] ?? key.finger;
 }
 
 /**
