@@ -76,16 +76,21 @@ Deno.test("hands: alternative tilts the hand but keeps the forearm direction", (
     throw new Error("alternative should tilt the hand geometry");
   }
   // The forearm's direction is fixed (outwards as it goes down); only its
-  // clipped attachment points follow the rotated palm edge. The tip-cap
-  // control point encodes the direction, so it must be identical.
-  const control = (d: string): string => {
-    const m = /Q\s+(-?[\d.]+ -?[\d.]+)/.exec(d);
-    if (!m) throw new Error("forearm path has no tip cap");
-    return m[1];
+  // clipped attachment points follow the rotated palm edge. The flat cut-off
+  // corners encode the direction, so they must be identical across methods.
+  const corners = (d: string): number[] => {
+    if (d.includes("Q")) {
+      throw new Error("forearm cut-off should be straight, not a pointed cap");
+    }
+    const nums = d.match(/-?\d+(?:\.\d+)?/g) ?? [];
+    if (nums.length !== 8) {
+      throw new Error(`forearm path should have 8 coordinates, got ${nums.length}`);
+    }
+    return nums.slice(2, 6).map(Number);
   };
   assertEquals(
-    control(HANDS.regular.left.forearm),
-    control(HANDS.alternative.left.forearm),
+    corners(HANDS.regular.left.forearm),
+    corners(HANDS.alternative.left.forearm),
   );
 });
 

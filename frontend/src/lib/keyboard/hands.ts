@@ -120,19 +120,20 @@ const LEFT_SPEC: FingerSpec[] = [
   { finger: "LR", base: { x: 44, y: 98 }, baseRadius: 10, tip: { x: 43, y: 20 }, tipRadius: 8 },
   { finger: "LM", base: { x: 71, y: 96 }, baseRadius: 10.5, tip: { x: 72, y: 12 }, tipRadius: 8.5 },
   { finger: "LI", base: { x: 97, y: 100 }, baseRadius: 10, tip: { x: 100, y: 30 }, tipRadius: 8 },
-  { finger: "LT", base: { x: 98, y: 130 }, baseRadius: 12, tip: { x: 124, y: 112 }, tipRadius: 9 },
+  { finger: "LT", base: { x: 98, y: 130 }, baseRadius: 14, tip: { x: 124, y: 112 }, tipRadius: 11 },
 ];
 
 // Forearm band: from under the palm's wrist edge straight down-and-outwards
 // at FOREARM_ANGLE, identical for every method (the hand does the tilting).
-const FOREARM_LENGTH = 44;
+// Cut off flat at the end, like a sleeve — not pointed like the fingertips.
+const FOREARM_LENGTH = 50;
 const FOREARM_TOP: Pt = { x: WRIST.x, y: 174 };
 const FOREARM_END: Pt = {
   x: WRIST.x - FOREARM_LENGTH * Math.sin((FOREARM_ANGLE * Math.PI) / 180),
   y: FOREARM_TOP.y + FOREARM_LENGTH * Math.cos((FOREARM_ANGLE * Math.PI) / 180),
 };
-const FOREARM_BASE_RADIUS = 20;
-const FOREARM_TIP_RADIUS = 17;
+const FOREARM_BASE_RADIUS = 23;
+const FOREARM_TIP_RADIUS = 20;
 
 /** Opposite-hand finger code, used when mirroring the left-hand spec. */
 const MIRROR_FINGER: Record<Finger, Finger> = {
@@ -225,12 +226,20 @@ function nearestOnPolyline(p: Pt, poly: Pt[]): Pt {
 
 /**
  * Tapered appendage (finger, thumb, or forearm) from a base center inside the
- * palm to a tip with a bezier cap. The two side lines start exactly on the
- * palm outline — clipped where they cross it, or snapped to its nearest point
- * when the line runs alongside the edge (the pinky's outer side) — so no
- * lines cross each other.
+ * palm to a tip. The two side lines start exactly on the palm outline —
+ * clipped where they cross it, or snapped to its nearest point when the line
+ * runs alongside the edge (the pinky's outer side) — so no lines cross each
+ * other. The tip ends in a rounded bezier cap (`"round"`, fingers and thumb)
+ * or a straight cut (`"flat"`, the forearm's sleeve-like end).
  */
-function appendage(base: Pt, tip: Pt, br: number, tr: number, poly: Pt[]): string {
+function appendage(
+  base: Pt,
+  tip: Pt,
+  br: number,
+  tr: number,
+  poly: Pt[],
+  cap: "round" | "flat" = "round",
+): string {
   const len = Math.hypot(tip.x - base.x, tip.y - base.y);
   const ux = (tip.x - base.x) / len;
   const uy = (tip.y - base.y) / len;
@@ -248,10 +257,13 @@ function appendage(base: Pt, tip: Pt, br: number, tr: number, poly: Pt[]): strin
   const s2 = side(-1);
   const t1 = { x: tip.x + nx * tr, y: tip.y + ny * tr };
   const t2 = { x: tip.x - nx * tr, y: tip.y - ny * tr };
+  const capPart = cap === "round"
+    ? `Q ${p({ x: tip.x + ux * tr * 2, y: tip.y + uy * tr * 2 })} ${p(t2)}`
+    : `L ${p(t2)}`;
   return [
     `M ${p(s1)}`,
     `L ${p(t1)}`,
-    `Q ${p({ x: tip.x + ux * tr * 2, y: tip.y + uy * tr * 2 })} ${p(t2)}`,
+    capPart,
     `L ${p(s2)}`,
   ].join(" ");
 }
@@ -285,6 +297,7 @@ function buildHand(method: FingerMethod, mirror: boolean): HandGeometry {
     FOREARM_BASE_RADIUS,
     FOREARM_TIP_RADIUS,
     poly,
+    "flat",
   );
   return { palm, fingers, forearm };
 }
