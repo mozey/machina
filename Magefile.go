@@ -44,6 +44,10 @@ func windowsArtifactName(version string) string {
 	return fmt.Sprintf("machina-%s-windows-amd64.exe", version)
 }
 
+func linuxArtifactName(version string) string {
+	return fmt.Sprintf("machina-%s-linux-amd64", version)
+}
+
 // Version prints the version from the VERSION file.
 func Version() error {
 	v, err := readVersion()
@@ -83,12 +87,38 @@ func BuildWindows() error {
 	return runCommand("cp", "bin/machina.exe", filepath.Join("bin", windowsArtifactName(v)))
 }
 
-// BuildAll builds every release artifact (darwin, then windows).
+// BuildLinux cross-compiles the Linux amd64 binary via Docker (Linux needs
+// CGO for the GTK/WebKit webview, so a native Linux toolchain is required -
+// the wails-cross-amd64 image provides it), then copies it to its versioned
+// name.
+func BuildLinux() error {
+	v, err := readVersion()
+	if err != nil {
+		return err
+	}
+	// ARCH=amd64: the release artifact is named linux-amd64; the explicit arch
+	// keeps the name truthful regardless of the host architecture.
+	// CROSS_IMAGE=wails-cross-amd64: the stock wails-cross image is built for
+	// the host arch (arm64 on this machine), whose native gcc cannot emit
+	// amd64 code; the amd64 image variant must be built once with
+	// "docker build --platform linux/amd64 --load -t wails-cross-amd64
+	// -f build/docker/Dockerfile.cross build/docker/" (see README).
+	if err := runCommand("wails3", "task", "linux:build", "ARCH=amd64",
+		"CROSS_IMAGE=wails-cross-amd64"); err != nil {
+		return err
+	}
+	return runCommand("cp", "bin/machina", filepath.Join("bin", linuxArtifactName(v)))
+}
+
+// BuildAll builds every release artifact (darwin, then windows, then linux).
 func BuildAll() error {
 	if err := BuildDarwin(); err != nil {
 		return err
 	}
-	return BuildWindows()
+	if err := BuildWindows(); err != nil {
+		return err
+	}
+	return BuildLinux()
 }
 
 // Release tags the version (unless the tag already exists), builds all
@@ -118,5 +148,6 @@ func Release() error {
 		"--draft", "--generate-notes",
 		"--title", "machina "+tag,
 		filepath.Join("bin", darwinArtifactName(v)),
-		filepath.Join("bin", windowsArtifactName(v)))
+		filepath.Join("bin", windowsArtifactName(v)),
+		filepath.Join("bin", linuxArtifactName(v)))
 }

@@ -91,7 +91,7 @@ as the project grows.
 | `package.json` + `package-lock.json` | `frontend/deno.json` + `frontend/deno.lock` |
 | Node bindings generated via `wails3 generate bindings` | `wails3 generate bindings -ts` (TypeScript output), consumed as Deno imports (`frontend/bindings/`) |
 | Vite config lives in `vite.config.js`/`.ts` | `frontend/vite.config.ts`, loaded by Deno |
-| Build/package via Task directly | `mage builddarwin` / `mage buildwindows` / `mage buildall` (Mage wraps `wails3 task`; targets are lowercase) |
+| Build/package via Task directly | `mage builddarwin` / `mage buildwindows` / `mage buildlinux` / `mage buildall` (Mage wraps `wails3 task`; targets are lowercase) |
 
 Key points:
 
@@ -120,14 +120,23 @@ mage buildall
 mage release
 ```
 
-`mage release` creates the `v<version>` git tag (unless it already exists), pushes the tag to `origin`, builds both artifacts, then runs `gh release create` with `--draft --generate-notes` for manual review before publishing. Artifacts:
+`mage release` creates the `v<version>` git tag (unless it already exists), pushes the tag to `origin`, builds all artifacts, then runs `gh release create` with `--draft --generate-notes` for manual review before publishing. Artifacts:
 
-- `bin/machina-<version>-darwin-universal.zip` — the macOS universal `.app`
-  bundle zipped with `ditto` (preserves the bundle layout and resource forks)
+- `bin/machina-<version>-darwin-universal.zip` — the macOS universal `.app` bundle zipped with `ditto` (preserves the bundle layout and resource forks)
 - `bin/machina-<version>-windows-amd64.exe` — the Windows executable
+- `bin/machina-<version>-linux-amd64` — the Linux executable (raw ELF binary; requires GTK 3 + WebKitGTK 4.1 runtime libraries on the target distro, which desktop distros ship by default)
 
-There is no Linux artifact for now; `build/linux/Taskfile.yml` already supports
-Docker-based cross-compilation if it is needed later.
+The Linux artifact cross-compiles via Docker (`build/linux/Taskfile.yml`), since Linux needs CGO for the GTK/WebKit webview. One-time setup on an Apple Silicon Mac:
+
+```sh
+# Build the linux/amd64 variant of the wails-cross image (~800MB download,
+# ~4GB on disk). The stock setup:docker image is built for the host arch
+# (arm64), whose native gcc cannot emit amd64 code.
+docker build --platform linux/amd64 --load -t wails-cross-amd64 \
+  -f build/docker/Dockerfile.cross build/docker/
+```
+
+`mage buildlinux` fails with a clear "Docker image 'wails-cross-amd64' not found" error when this image is missing. macOS and Windows builds never use Docker (native CGO and CGO-free cross-compilation respectively).
 
 ### macOS: opening a downloaded build
 

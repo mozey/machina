@@ -8,6 +8,8 @@
 
 ## Done
 
+- [x] 2026-12-12 Linux release builds: amd64 binary artifact via Docker cross-compilation, `mage buildlinux` + three-artifact release — spec/done/2026-12-12-linux-release-builds.md
+
 - [x] 2026-12-12 Stats progress graph: WPM + accuracy over time, lesson filter, hover crosshair, Stats button on tutor page — spec/done/2026-12-12-stats-progress-graph.md
 
 - [x] 2026-12-11 Finger position display: next-char finger label + zone highlight on the keyboard, regular/alternative toggle with info modal — spec/done/2026-12-11-finger-position-display.md

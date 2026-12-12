@@ -56,6 +56,9 @@ func TestArtifactNames(t *testing.T) {
 	if got := windowsArtifactName("0.1.0"); got != "machina-0.1.0-windows-amd64.exe" {
 		t.Fatalf("windowsArtifactName = %q, want %q", got, "machina-0.1.0-windows-amd64.exe")
 	}
+	if got := linuxArtifactName("0.1.0"); got != "machina-0.1.0-linux-amd64" {
+		t.Fatalf("linuxArtifactName = %q, want %q", got, "machina-0.1.0-linux-amd64")
+	}
 }
 
 func TestBuildDarwinCommands(t *testing.T) {
@@ -98,6 +101,50 @@ func TestBuildWindowsCommands(t *testing.T) {
 	}
 }
 
+func TestBuildLinuxCommands(t *testing.T) {
+	f := &fakeRunner{}
+	withRunner(t, f)
+	if err := BuildLinux(); err != nil {
+		t.Fatalf("BuildLinux() error: %v", err)
+	}
+	want := []string{
+		"wails3 task linux:build ARCH=amd64 CROSS_IMAGE=wails-cross-amd64",
+		"cp bin/machina bin/machina-0.1.0-linux-amd64",
+	}
+	if len(f.calls) != len(want) {
+		t.Fatalf("got %d calls, want %d:\n%s", len(f.calls), len(want), strings.Join(f.calls, "\n"))
+	}
+	for i, w := range want {
+		if f.calls[i] != w {
+			t.Errorf("call %d = %q, want %q", i, f.calls[i], w)
+		}
+	}
+}
+
+func TestBuildAllCommands(t *testing.T) {
+	f := &fakeRunner{}
+	withRunner(t, f)
+	if err := BuildAll(); err != nil {
+		t.Fatalf("BuildAll() error: %v", err)
+	}
+	want := []string{
+		"wails3 task darwin:package:universal",
+		"ditto -c -k --sequesterRsrc --keepParent bin/machina.app bin/machina-0.1.0-darwin-universal.zip",
+		"wails3 task windows:build ARCH=amd64",
+		"cp bin/machina.exe bin/machina-0.1.0-windows-amd64.exe",
+		"wails3 task linux:build ARCH=amd64 CROSS_IMAGE=wails-cross-amd64",
+		"cp bin/machina bin/machina-0.1.0-linux-amd64",
+	}
+	if len(f.calls) != len(want) {
+		t.Fatalf("got %d calls, want %d:\n%s", len(f.calls), len(want), strings.Join(f.calls, "\n"))
+	}
+	for i, w := range want {
+		if f.calls[i] != w {
+			t.Errorf("call %d = %q, want %q", i, f.calls[i], w)
+		}
+	}
+}
+
 func TestReleaseCommands(t *testing.T) {
 	t.Run("tag absent creates tag then release", func(t *testing.T) {
 		f := &fakeRunner{revParseSucceeds: false}
@@ -113,7 +160,9 @@ func TestReleaseCommands(t *testing.T) {
 			"ditto -c -k --sequesterRsrc --keepParent bin/machina.app bin/machina-0.1.0-darwin-universal.zip",
 			"wails3 task windows:build ARCH=amd64",
 			"cp bin/machina.exe bin/machina-0.1.0-windows-amd64.exe",
-			"gh release create v0.1.0 --draft --generate-notes --title machina v0.1.0 bin/machina-0.1.0-darwin-universal.zip bin/machina-0.1.0-windows-amd64.exe",
+			"wails3 task linux:build ARCH=amd64 CROSS_IMAGE=wails-cross-amd64",
+			"cp bin/machina bin/machina-0.1.0-linux-amd64",
+			"gh release create v0.1.0 --draft --generate-notes --title machina v0.1.0 bin/machina-0.1.0-darwin-universal.zip bin/machina-0.1.0-windows-amd64.exe bin/machina-0.1.0-linux-amd64",
 		}
 		if len(f.calls) != len(want) {
 			t.Fatalf("got %d calls, want %d:\n%s", len(f.calls), len(want), strings.Join(f.calls, "\n"))

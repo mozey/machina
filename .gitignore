@@ -1,5 +1,7 @@
 .DS_Store
 bin/
+/machina
+build/linux/machina.desktop
 .task/
 frontend/dist/
 frontend/bindings/
