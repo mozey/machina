@@ -129,7 +129,7 @@
   });
 </script>
 
-<main class="flex h-full flex-col overflow-hidden bg-base-300 p-8">
+<main class="relative flex h-full flex-col overflow-hidden bg-base-300 p-8">
   {#if isMac}
     <div class="h-12.5 [--wails-draggable:drag]" aria-hidden="true"></div>
   {/if}
@@ -141,6 +141,7 @@
         savedState={savedExerciseState}
         onSelectLesson={(id) => (selectedLessonId = id)}
         onOpenLessons={() => (page = "lessons")}
+        onOpenStats={() => (page = "stats")}
         onNextCharChange={(c) => (nextChar = c)}
       />
       <!-- Finger label + method picker stacked under the keyboard. The label
@@ -167,7 +168,7 @@
         }}
       />
     {:else}
-      <Stats />
+      <Stats onClose={() => (page = "tutor")} lessons={allLessons} />
     {/if}
   </div>
 </main>

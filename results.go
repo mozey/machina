@@ -36,6 +36,13 @@ func (s *Store) RecordResult(r ExerciseResult) error {
 	return err
 }
 
+// ClearResults deletes every recorded exercise run. Personal bests are
+// derived from this table, so they are cleared with it.
+func (s *Store) ClearResults() error {
+	_, err := s.db.Exec(`DELETE FROM results`)
+	return err
+}
+
 // BestResults returns the best (highest-WPM) result per lesson that has at
 // least one recorded result. Ties on WPM resolve to the latest run. The
 // dataset is tiny, so the reduction happens in Go rather than in SQL.

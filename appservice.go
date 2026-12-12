@@ -32,6 +32,11 @@ func (a *AppService) RecentResults(limit int) ([]ExerciseResult, error) {
 	return a.store.RecentResults(limit)
 }
 
+// ClearResults deletes every recorded exercise run.
+func (a *AppService) ClearResults() error {
+	return a.store.ClearResults()
+}
+
 // GetSettings returns all stored settings as a key/value map.
 func (a *AppService) GetSettings() (map[string]string, error) {
 	return a.store.Settings()

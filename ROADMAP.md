@@ -8,6 +8,8 @@
 
 ## Done
 
+- [x] 2026-12-12 Stats progress graph: WPM + accuracy over time, lesson filter, hover crosshair, Stats button on tutor page — spec/done/2026-12-12-stats-progress-graph.md
+
 - [x] 2026-12-11 Finger position display: next-char finger label + zone highlight on the keyboard, regular/alternative toggle with info modal — spec/done/2026-12-11-finger-position-display.md
 
 - [x] 2026-12-09 Custom lessons: create from txt file or manual entry, edit, delete — spec/done/2026-12-09-custom-lessons-from-txt.md

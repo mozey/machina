@@ -16,12 +16,14 @@
     savedState = null,
     onSelectLesson,
     onOpenLessons,
+    onOpenStats,
     onNextCharChange,
   }: {
     lesson: Lesson;
     savedState?: PersistedExerciseState | null;
     onSelectLesson: (id: string) => void;
     onOpenLessons: () => void;
+    onOpenStats: () => void;
     onNextCharChange?: (char: string | null) => void;
   } = $props();
 
@@ -216,7 +218,7 @@
   });
 </script>
 
-<div class="card flex-1 min-h-0 w-full max-w-3xl overflow-hidden bg-base-100 shadow-xl">
+<div class="card relative flex-1 min-h-0 w-full max-w-3xl overflow-hidden bg-base-100 shadow-xl">
   <div class="card-body items-center text-center gap-3 p-4">
     <div class="flex w-full items-center gap-2">
       <div class="flex gap-1">
@@ -240,6 +242,15 @@
       <h2 class="card-title mx-auto truncate">{lesson.title}</h2>
       <button class="btn btn-ghost btn-sm" onclick={onOpenLessons}>Lessons</button>
     </div>
+
+    <!-- Bottom-right corner of the panel, below the header's Lessons button.
+         The body content is centered, so the corner stays free. -->
+    <button
+      class="btn btn-ghost btn-sm absolute right-4 bottom-4"
+      onclick={onOpenStats}
+    >
+      Stats
+    </button>
 
     <div
       bind:this={textEl}
