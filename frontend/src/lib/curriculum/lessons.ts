@@ -113,7 +113,7 @@ export const LESSONS: Lesson[] = [
   {
     id: "scales-mozey",
     title: "Scales — Mozey positioning",
-    text: "12qwasz 12qwasz\n3edx 3edx\n45rfc 45rfc\ntgvb tgvb\n6yhn 6yhn\n7ujm 7ujm\n89ik 89ik\n0opl 0opl",
+    text: "12qwasz 12qwasz\n3edx 3edx\n45rtfc 45rtfc\ngvb gvb\n6yhn 6yhn\n7ujm 7ujm\n89ik 89ik\n0opl 0opl",
     category: "scales",
   },
 ];

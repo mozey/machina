@@ -106,8 +106,9 @@
         <kbd class="kbd kbd-sm">N</kbd> <kbd class="kbd kbd-sm">J</kbd>
         <kbd class="kbd kbd-sm">K</kbd> <kbd class="kbd kbd-sm">L</kbd> but
         shifted zone boundaries: the left index takes
-        <kbd class="kbd kbd-sm">T</kbd> <kbd class="kbd kbd-sm">G</kbd>, the
-        right index takes <kbd class="kbd kbd-sm">6</kbd>
+        <kbd class="kbd kbd-sm">G</kbd> (the left middle keeps
+        <kbd class="kbd kbd-sm">T</kbd>), the right index takes
+        <kbd class="kbd kbd-sm">6</kbd>
         <kbd class="kbd kbd-sm">Y</kbd> <kbd class="kbd kbd-sm">H</kbd>, the
         right middle takes <kbd class="kbd kbd-sm">M</kbd>, and the right ring
         takes <kbd class="kbd kbd-sm">8</kbd>.

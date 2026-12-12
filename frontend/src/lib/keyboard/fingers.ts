@@ -66,14 +66,13 @@ const ALTERNATIVE_OVERRIDE: Record<string, Finger> = {
 /**
  * Mozey positioning: a variation on the alternative method with the same home
  * keys `SDFV` / `NJKL`, but shifted zone boundaries — the left index takes
- * `T G` from the left middle, the right index takes `6 Y H` (`6` from the
- * left index, `Y H` from the right middle), the right middle takes `M`, and
- * the right ring takes `8`. Punctuation keeps its alternative assignment; the
- * scale lesson drills digits and letters only.
+ * only `G` from the left middle (`T` stays with the left middle), the right
+ * index takes `6 Y H` (`6` from the left index, `Y H` from the right middle),
+ * the right middle takes `M`, and the right ring takes `8`. Punctuation keeps
+ * its alternative assignment; the scale lesson drills digits and letters only.
  */
 const MOZEY_OVERRIDE: Record<string, Finger> = {
   ...ALTERNATIVE_OVERRIDE,
-  KeyT: "LI",
   KeyG: "LI",
   Digit6: "RI",
   KeyY: "RI",

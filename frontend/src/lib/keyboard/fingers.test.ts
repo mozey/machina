@@ -38,9 +38,9 @@ Deno.test("fingerForCode: mozey home keys match the alternative ones", () => {
 });
 
 Deno.test("fingerForCode: mozey zone boundaries differ from alternative", () => {
-  // Left index takes T G from the left middle; 5 stays on the left middle.
+  // Left index takes only G from the left middle; T stays on the left middle.
   assertEquals(fingerForCode("Digit5", "mozey"), "LM");
-  assertEquals(fingerForCode("KeyT", "mozey"), "LI");
+  assertEquals(fingerForCode("KeyT", "mozey"), "LM");
   assertEquals(fingerForCode("KeyG", "mozey"), "LI");
   // Right index takes 6 (from the left index) and Y H (from the right middle).
   assertEquals(fingerForCode("Digit6", "mozey"), "RI");
