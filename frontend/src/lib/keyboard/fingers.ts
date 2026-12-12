@@ -91,18 +91,19 @@ export function fingerForCode(code: string, method: FingerMethod): Finger {
 
 /**
  * All key codes belonging to the work zone of the finger that types `char`.
+ * Thumb keys cover both thumbs' zones (either thumb can press the spacebar).
  * Returns null when the character is not producible on the layout.
  */
 export function zoneCodesForChar(
   char: string,
   method: FingerMethod,
 ): readonly string[] | null {
-  const mapped = charToKey(char);
-  if (!mapped) return null;
-  const finger = fingerForCode(mapped.code, method);
+  const fingers = fingersForChar(char, method);
+  if (!fingers) return null;
+  const set = new Set(fingers);
   return ANSI.rows
     .flat()
-    .filter((k) => fingerForCode(k.code, method) === finger)
+    .filter((k) => set.has(fingerForCode(k.code, method)))
     .map((k) => k.code);
 }
 
@@ -117,6 +118,41 @@ export function fingerForChar(
   const mapped = charToKey(char);
   if (!mapped) return null;
   return fingerForCode(mapped.code, method);
+}
+
+/** Fingers whose keys are pressed with a thumb; either thumb works for both. */
+const THUMB_FINGERS: readonly Finger[] = ["LT", "RT"];
+
+function isThumb(finger: Finger): boolean {
+  return finger === "LT" || finger === "RT";
+}
+
+/**
+ * Fingers that may type `char`: both thumbs for thumb keys (either thumb can
+ * press the spacebar), otherwise the single assigned finger. Null when the
+ * character is not producible on the layout. Drives the hand highlight and
+ * the finger label.
+ */
+export function fingersForChar(
+  char: string,
+  method: FingerMethod,
+): readonly Finger[] | null {
+  const finger = fingerForChar(char, method);
+  if (!finger) return null;
+  return isThumb(finger) ? THUMB_FINGERS : [finger];
+}
+
+/**
+ * Display label for the finger(s) that type `char`; both thumbs share one
+ * label since either can be used. Null when the character is unmappable.
+ */
+export function fingerLabelForChar(
+  char: string,
+  method: FingerMethod,
+): string | null {
+  const fingers = fingersForChar(char, method);
+  if (!fingers) return null;
+  return fingers.length === 1 ? FINGER_LABELS[fingers[0]] : "Thumbs";
 }
 
 export const FINGER_LABELS: Record<Finger, string> = {

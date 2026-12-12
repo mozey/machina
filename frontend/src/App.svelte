@@ -5,11 +5,9 @@
   import Keyboard from "./lib/keyboard/Keyboard.svelte";
   import MethodPicker from "./lib/keyboard/MethodPicker.svelte";
   import {
-    FINGER_LABELS,
-    fingerForCode,
+    fingerLabelForChar,
     type FingerMethod,
   } from "./lib/keyboard/fingers.ts";
-  import { charToKey } from "./lib/keyboard/chars.ts";
   import Stats from "./lib/stats/Stats.svelte";
   import Lessons from "./lib/curriculum/Lessons.svelte";
   import { DEFAULT_LESSON, LESSONS } from "./lib/curriculum/lessons.ts";
@@ -48,13 +46,9 @@
 
   const allLessons = $derived(mergeLessons(LESSONS, customLessonsRaw));
 
-  // Name of the finger that types the next character; null when unmappable.
+  // Name of the finger(s) that type the next character; null when unmappable.
   // Rendered under the keyboard with a reserved line height (no layout shift).
-  const fingerLabel = $derived.by(() => {
-    const mapped = charToKey(nextChar ?? "");
-    if (!mapped) return null;
-    return FINGER_LABELS[fingerForCode(mapped.code, fingerMethod)];
-  });
+  const fingerLabel = $derived(fingerLabelForChar(nextChar ?? "", fingerMethod));
 
   const selectedLesson = $derived(
     allLessons.find((l) => l.id === selectedLessonId) ?? DEFAULT_LESSON,

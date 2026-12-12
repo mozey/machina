@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { ANSI } from "./layout.ts";
+  import { ANSI, type Finger } from "./layout.ts";
   import { layoutPositions } from "./geometry.ts";
   import { createKeyboardState } from "./state.ts";
-  import { fingerForChar, zoneCodesForChar, type FingerMethod } from "./fingers.ts";
+  import { fingersForChar, zoneCodesForChar, type FingerMethod } from "./fingers.ts";
   import { HANDS, HAND_BOX, handTilt } from "./hands.ts";
 
   let {
@@ -29,8 +29,9 @@
   const zone = $derived(zoneCodesForChar(nextChar ?? "", method));
   const zoneSet = $derived(zone ? new Set(zone) : null);
 
-  // Finger that types the next character; outlines on the wireframe hands.
-  const activeFinger = $derived(fingerForChar(nextChar ?? "", method));
+  // Fingers that may type the next character; outlines on the wireframe hands.
+  // Thumb keys activate both thumbs — either can press the spacebar.
+  const activeFingers = $derived(fingersForChar(nextChar ?? "", method));
 
   const maxWidth = Math.max(
     ...rows.map((row) => row[row.length - 1].x + row[row.length - 1].w),
@@ -109,7 +110,9 @@
       <path class="palm" d={hands[side].palm} />
       {#each Object.entries(hands[side].fingers) as [finger, d] (finger)}
         <path
-          class={finger === activeFinger ? "finger finger-active" : "finger"}
+          class={activeFingers?.includes(finger as Finger)
+            ? "finger finger-active"
+            : "finger"}
           {d}
         />
       {/each}

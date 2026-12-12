@@ -1,5 +1,11 @@
 import { ANSI } from "./layout.ts";
-import { fingerForChar, fingerForCode, zoneCodesForChar } from "./fingers.ts";
+import {
+  fingerForChar,
+  fingerForCode,
+  fingerLabelForChar,
+  fingersForChar,
+  zoneCodesForChar,
+} from "./fingers.ts";
 
 function assertEquals<T>(actual: T, expected: T, msg?: string): void {
   if (JSON.stringify(actual) !== JSON.stringify(expected)) {
@@ -114,6 +120,41 @@ Deno.test("fingerForChar: respects the method overrides", () => {
 
 Deno.test("fingerForChar: space maps to the right thumb", () => {
   assertEquals(fingerForChar(" ", "regular"), "RT");
+});
+
+Deno.test("fingersForChar: space maps to both thumbs", () => {
+  assertEquals(fingersForChar(" ", "regular"), ["LT", "RT"]);
+});
+
+Deno.test("fingersForChar: non-thumb chars map to a single finger", () => {
+  assertEquals(fingersForChar("d", "regular"), ["LM"]);
+  assertEquals(fingersForChar("j", "mozey"), ["RM"]);
+});
+
+Deno.test("fingersForChar: unmappable char returns null", () => {
+  assertEquals(fingersForChar("é", "regular"), null);
+  assertEquals(fingersForChar("", "regular"), null);
+});
+
+Deno.test("fingerLabelForChar: space reads as thumbs", () => {
+  assertEquals(fingerLabelForChar(" ", "regular"), "Thumbs");
+});
+
+Deno.test("fingerLabelForChar: non-thumb chars use the finger name", () => {
+  assertEquals(fingerLabelForChar("d", "regular"), "Left middle");
+});
+
+Deno.test("fingerLabelForChar: unmappable char returns null", () => {
+  assertEquals(fingerLabelForChar("", "regular"), null);
+});
+
+Deno.test("zoneCodesForChar: space highlights both thumbs' keys", () => {
+  const zone = zoneCodesForChar(" ", "regular");
+  if (!zone) throw new Error("zone is null");
+  const set = new Set(zone);
+  for (const code of ["AltLeft", "Space", "AltRight"]) {
+    if (!set.has(code)) throw new Error(`zone missing ${code}`);
+  }
 });
 
 Deno.test("fingerForChar: shifted char resolves via its letter key", () => {
