@@ -1,6 +1,8 @@
 <script lang="ts">
   import type { FingerMethod } from "./fingers.ts";
 
+  const STAMINA_URL = "https://typingsoft.com/typing.htm";
+
   let {
     method,
     onToggle,
@@ -17,6 +19,19 @@
 
   function close() {
     dialog?.close();
+  }
+
+  // Open the attribution link in the system browser instead of navigating the
+  // webview away from the app. In a plain browser (no Wails runtime) the call
+  // fails and window.open takes over.
+  async function openStaminaPage(event: MouseEvent) {
+    event.preventDefault();
+    try {
+      const { Browser } = await import("@wailsio/runtime");
+      await Browser.OpenURL(STAMINA_URL);
+    } catch {
+      window.open(STAMINA_URL, "_blank", "noopener,noreferrer");
+    }
   }
 </script>
 
@@ -68,7 +83,13 @@
       </p>
       <p class="mt-2 text-xs text-base-content/60">
         Based on the alternative finger positioning of the Stamina typing tutor
-        by Alexey Kazantsev (typingsoft.com/typing.htm).
+        by Alexey Kazantsev
+        (<a
+          href={STAMINA_URL}
+          class="link"
+          title="Opens in your browser"
+          onclick={openStaminaPage}
+        >typingsoft.com/typing.htm</a>).
       </p>
     {/if}
     <div class="modal-action">
