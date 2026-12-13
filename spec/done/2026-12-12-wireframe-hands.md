@@ -1,6 +1,6 @@
 # Wireframe hands flanking the keyboard
 
-Status: in-progress
+Status: done
 Created: 2026-12-12
 
 ## Context
@@ -73,4 +73,4 @@ Manual checks in the app window:
 - Second follow-up (same session): natural thumbs (angling up and out from the side of the palm instead of drooping down) and forearms below the wrist that visualize the Stamina wrist claim — regular keeps the hand upright so it kinks 14° against the outward-angled forearm (bent wrist), alternative/mozey tilt the hand by the same 14° (`handTilt` now returns `FOREARM_ANGLE`) so hand and forearm form one straight line. The tilt is baked into the per-method paths (`HANDS[method][side]`, rotated around the wrist pivot), so `Keyboard.svelte` no longer applies any rotation; `HandGeometry` gained a `forearm` path (never highlighted); hand box is 128×236 at scale 1.02. Verified by headless-Chrome screenshots of both methods.
 - Third follow-up (same session): no line crossings — every appendage (fingers, thumb, forearm) is clipped to the sampled palm outline (`appendage` intersects each side line with the polyline and starts there, snapping to the nearest outline point when a side runs alongside it, e.g. the pinky's outer edge). `palmOutline(method, side)` is exported so a unit test asserts every appendage's start point sits on the outline (<0.5px). The forearm is mirror-only (never rotated with the hand) while its attachment points follow the rotated palm edge; a regression during this change briefly rotated the forearm too and was caught by the forearm-direction test.
 - Fourth follow-up (same session): thumb enlarged (base/tip radius 12/9 → 14/11) to sit proportionally against the hand; forearm thickened (23/20) with a straight sleeve-like cut-off instead of a pointed cap — `appendage` gained a `cap: "round" | "flat"` option (fingers/thumb stay round) and `FOREARM_LENGTH` went 44 → 50 to keep the visible length. The forearm-direction test now asserts the flat cut (no `Q` command) and compares the cut corners across methods.
-- Automated validation (`deno task test`, `deno task build`) and headless-Chrome SVG rendering pass; the in-app manual checks (Step 4 / Validation checks 1–8) still need a human at the window.
+- Automated validation (`deno task test`, `deno task build`) and headless-Chrome SVG rendering pass; the in-app manual checks (Step 4 / Validation checks 1–8) were verified by the user at the window (confirmed 2026-12-13).

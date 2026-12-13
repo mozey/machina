@@ -4,11 +4,13 @@
 
 - [ ] 2026-12-13 Hide non-essential keys on the on-screen keyboard (letters, digits, space, shifts, backspace, enter only) — spec/2026-12-13-hide-non-letter-keys.md
 
+- [ ] 2026-12-13 Custom finger positioning: rename Mozey → Custom (default = mozey layout), reset-to-default, gear-button click-to-assign editor, dynamic "Scales — Custom positioning" lesson — spec/2026-12-13-custom-finger-positioning.md
+
 ## In progress
 
-- [ ] 2026-12-12 Wireframe hands flanking the keyboard, active finger outlined yellow — spec/2026-12-12-wireframe-hands.md
-
 ## Done
+
+- [x] 2026-12-12 Wireframe hands flanking the keyboard, active finger outlined yellow — spec/done/2026-12-12-wireframe-hands.md
 
 - [x] 2026-12-12 Demo video GIF at the top of the README, scripted recording via `mage demovideo` — spec/done/2026-12-12-demo-video-gif.md
 
