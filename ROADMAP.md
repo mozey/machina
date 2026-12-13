@@ -2,6 +2,8 @@
 
 ## Planned
 
+- [ ] 2026-12-13 Hide non-essential keys on the on-screen keyboard (letters, digits, space, shifts, backspace, enter only) — spec/2026-12-13-hide-non-letter-keys.md
+
 ## In progress
 
 - [ ] 2026-12-12 Wireframe hands flanking the keyboard, active finger outlined yellow — spec/2026-12-12-wireframe-hands.md
