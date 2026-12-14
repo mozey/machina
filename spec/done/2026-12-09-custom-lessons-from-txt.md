@@ -65,7 +65,7 @@ cd frontend && deno task test
 wails3 build
 ```
 
-Note: `go test` needs write access to the Go caches (`/Users/mozey/go`, `/Users/mozey/Library/Caches/go-build`) — request those paths if the sandbox blocks it.
+Note: `go test` needs write access to the Go caches (`$GOPATH/pkg/mod`, `$GOCACHE`, defaulting to `$HOME/go` and `$HOME/Library/Caches/go-build`) — request those paths if the sandbox blocks it.
 
 Manual checks (run `./bin/machina`):
 
