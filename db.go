@@ -15,15 +15,95 @@ type Store struct {
 	db *sql.DB
 }
 
-// OpenStore opens (creating if necessary) the SQLite database at machina.db,
-// located next to the executable, and ensures the schema is current.
+// OpenStore opens (creating if necessary) the SQLite database in the user
+// config directory and ensures the schema is current.
 func OpenStore() (*Store, error) {
 	exe, err := os.Executable()
 	if err != nil {
 		return nil, fmt.Errorf("locate executable: %w", err)
 	}
 
-	return openStore(filepath.Join(filepath.Dir(exe), "machina.db"))
+	return openStoreAt(filepath.Dir(exe))
+}
+
+// dbPath resolves the database file path. The MACHINA_DB environment variable
+// overrides the location verbatim (the demo pipeline and tests use it to keep
+// runs off the real per-user database); otherwise the db lives in a machina
+// subdirectory of the OS user config directory. The parent directory is
+// created because neither it nor the config dir itself may exist yet.
+func dbPath(exeDir string) (string, error) {
+	if env := os.Getenv("MACHINA_DB"); env != "" {
+		return env, nil
+	}
+
+	configDir, err := os.UserConfigDir()
+	if err != nil {
+		return "", fmt.Errorf("resolve user config dir: %w", err)
+	}
+	dir := filepath.Join(configDir, "machina")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return "", fmt.Errorf("create db directory: %w", err)
+	}
+	return filepath.Join(dir, "machina.db"), nil
+}
+
+// openStoreAt resolves the db location for an app whose executable sits in
+// exeDir, copies a legacy next-to-executable db to the new location on first
+// run, and opens the store.
+func openStoreAt(exeDir string) (*Store, error) {
+	path, err := dbPath(exeDir)
+	if err != nil {
+		return nil, err
+	}
+	// With MACHINA_DB set the path is used verbatim: never migrate, so the
+	// demo pipeline and tests cannot touch the real config-dir db.
+	if os.Getenv("MACHINA_DB") == "" {
+		if err := migrateLegacyDB(exeDir, path); err != nil {
+			return nil, err
+		}
+	}
+	return openStore(path)
+}
+
+// migrateLegacyDB copies a legacy machina.db (plus -wal/-shm sidecars when
+// present) from next to the executable to the new location, when the
+// new-location db does not exist yet. Copy, not move: the original stays
+// untouched as a backup. Runs at most once — once the new-location db exists
+// it is never overwritten, so later edits are not clobbered by the legacy
+// file.
+func migrateLegacyDB(exeDir, newPath string) error {
+	legacyPath := filepath.Join(exeDir, "machina.db")
+	if legacyPath == newPath {
+		return nil
+	}
+	if _, err := os.Stat(newPath); err == nil {
+		return nil
+	} else if !os.IsNotExist(err) {
+		return fmt.Errorf("stat db %s: %w", newPath, err)
+	}
+	if _, err := os.Stat(legacyPath); err != nil {
+		if os.IsNotExist(err) {
+			return nil // no legacy db, nothing to migrate
+		}
+		return fmt.Errorf("stat legacy db %s: %w", legacyPath, err)
+	}
+	for _, suffix := range []string{"", "-wal", "-shm"} {
+		src := legacyPath + suffix
+		if _, err := os.Stat(src); err != nil {
+			if os.IsNotExist(err) {
+				continue
+			}
+			return fmt.Errorf("stat legacy db %s: %w", src, err)
+		}
+		data, err := os.ReadFile(src)
+		if err != nil {
+			return fmt.Errorf("read legacy db %s: %w", src, err)
+		}
+		if err := os.WriteFile(newPath+suffix, data, 0o644); err != nil {
+			return fmt.Errorf("write migrated db %s: %w", newPath+suffix, err)
+		}
+	}
+	return nil
 }
 
 // openStore opens (creating if necessary) the SQLite database at dbPath and

@@ -26,10 +26,14 @@ wails3 build
 # Run the binary (macOS/Linux; bin/machina.exe on Windows)
 ./bin/machina
 
-# Verify: the window opens on the typing tutor, and machina.db is created
-# next to the binary. The app version and SQLite schema version are shown in
-# the About dialog (macOS menu bar: machina -> About machina).
-sqlite3 bin/machina.db 'select value from meta where key="schema_version";'
+# Verify: the window opens on the typing tutor, and the SQLite database is
+# created in a machina subdirectory of the OS user config directory
+# ($HOME/Library/Application Support/machina/ on macOS, %AppData%\machina\
+# on Windows, $XDG_CONFIG_HOME/machina/ on Linux, default ~/.config).
+# The app version and SQLite schema version are shown in the About dialog
+# (macOS menu bar: machina -> About machina).
+sqlite3 "$HOME/Library/Application Support/machina/machina.db" \
+  'select value from meta where key="schema_version";'
 ```
 
 ## Dev Workflow
@@ -96,6 +100,7 @@ as the project grows.
 | Node bindings generated via `wails3 generate bindings` | `wails3 generate bindings -ts` (TypeScript output), consumed as Deno imports (`frontend/bindings/`) |
 | Vite config lives in `vite.config.js`/`.ts` | `frontend/vite.config.ts`, loaded by Deno |
 | Build/package via Task directly | `mage builddarwin` / `mage buildwindows` / `mage buildlinux` / `mage buildall` (Mage wraps `wails3 task`; targets are lowercase) |
+| Publishing a Homebrew cask (no standard-Wails equivalent) | `mage tapinit` / `mage tapcask` / `mage taprelease` sync the generated `Casks/machina.rb` to the `mozey/homebrew-tap` repo |
 
 Key points:
 
@@ -142,22 +147,56 @@ docker build --platform linux/amd64 --load -t wails-cross-amd64 \
 
 `mage buildlinux` fails with a clear "Docker image 'wails-cross-amd64' not found" error when this image is missing. macOS and Windows builds never use Docker (native CGO and CGO-free cross-compilation respectively).
 
-### macOS: opening a downloaded build
+### Publishing to the Homebrew tap
 
-The macOS `.app` is ad-hoc signed (no Developer ID certificate), so Gatekeeper
-cannot verify its publisher. A copy downloaded from a release is quarantined by
-the browser and macOS blocks it with a security warning ("cannot verify the
-developer", or "damaged and can't be opened" on newer macOS). Builds run
-locally from `bin/` are not quarantined and open without a warning.
+The macOS cask lives in the separate `mozey/homebrew-tap` GitHub repo (a Homebrew tap must be a repo named `homebrew-tap`). The cask source of truth is generated in this repo and synced to the tap by Mage targets — never hand-edited in the tap repo. One-time setup:
 
-To open a downloaded build, remove the quarantine attribute after unzipping:
+```sh
+# Creates mozey/homebrew-tap on GitHub when absent, clones it into $TAP_DIR
+# (default ../homebrew-tap, a sibling of this repo), seeds the README, and
+# pushes the cask. Requires gh (https://cli.github.com/) auth.
+mage tapinit
+```
+
+Per release, after the draft release is reviewed and published:
+
+```sh
+mage release                        # creates the draft release
+# review the draft on GitHub, then publish it
+gh release publish v$(cat VERSION)
+mage taprelease                     # syncs Casks/machina.rb to the tap and pushes
+```
+
+`mage taprelease` verifies the release asset is publicly reachable first: draft release assets are not, so it fails with a reminder to publish the draft before it will sync the cask. Re-running it for an unchanged version is a no-op (no empty commit, no push). Set `TAP_DIR` to override the tap repo location (default `../homebrew-tap`). `mage tapcask` regenerates the cask locally without the reachability check or git operations.
+
+### macOS: installing and opening a build
+
+The macOS `.app` is ad-hoc signed (no Developer ID certificate), so Gatekeeper cannot verify its publisher. How a copy reaches your machine determines whether macOS blocks it:
+
+**Homebrew — no Gatekeeper warning (recommended):**
+
+```sh
+brew install --cask --no-quarantine mozey/tap/machina
+```
+
+`--no-quarantine` matters: Homebrew quarantines cask downloads by default, and because the app is ad-hoc signed, a quarantined copy is blocked by Gatekeeper — often silently (`open -a machina` appears to do nothing). With the flag the app opens with no warning. To make it permanent, add `export HOMEBREW_CASK_OPTS="--no-quarantine"` to your shell profile.
+
+**Direct download with `curl` — no Gatekeeper warning:**
+
+```sh
+curl -fLO https://github.com/mozey/machina/releases/download/v<version>/machina-<version>-darwin-universal.zip
+unzip machina-<version>-darwin-universal.zip
+open machina.app
+```
+
+Same mechanism as Homebrew: `curl` does not quarantine the download.
+
+**Browser download — macOS will warn.** The browser quarantines the zip and macOS blocks the app ("cannot verify the developer", or "damaged and can't be opened" on Sequoia+). After unzipping, either remove the quarantine attribute:
 
 ```sh
 xattr -dr com.apple.quarantine machina.app
 ```
 
-Alternatively, right-click the app and choose Open, or use System Settings →
-Privacy & Security → "Open Anyway" (the right-click route may not work for the
-"damaged" variant). The proper fix is signing with a Developer ID Application
-certificate and notarizing — `build/darwin/Taskfile.yml` already has `sign` and
-`sign:notarize` targets for when that is set up.
+or open System Settings → Privacy & Security → "Open Anyway" (right-click → Open does not work for unsigned apps on macOS Sequoia and later).
+
+Builds run locally from `bin/` are not quarantined and open without a warning. The proper fix for browser downloads is signing with a Developer ID Application certificate and notarizing — `build/darwin/Taskfile.yml` already has `sign` and `sign:notarize` targets for when that is set up.

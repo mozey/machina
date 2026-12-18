@@ -291,13 +291,16 @@ func focusScript() string {
 }
 
 // demoStep is one pipeline action the executor runs.
-// Special fields: stdin pipes data (the sqlite3 seed) and background starts
-// the process without waiting (launches, the interaction script).
+// Special fields: stdin pipes data (the sqlite3 seed), env replaces the child
+// environment (launch steps set MACHINA_DB so the staged app never touches
+// the real user config db), and background starts the process without
+// waiting (launches, the interaction script).
 type demoStep struct {
 	name       string
 	cmd        string
 	args       []string
 	stdin      string
+	env        []string
 	background bool
 }
 
@@ -309,12 +312,14 @@ func demoSteps(cfg demoConfig) []demoStep {
 		{name: "make-stage", cmd: "mkdir", args: []string{"-p", cfg.Dir}},
 		{name: "make-docs", cmd: "mkdir", args: []string{"-p", cfg.DocsDir}},
 		{name: "stage", cmd: "cp", args: []string{cfg.SourceBin, cfg.StagedBin}},
-		{name: "warm-launch", cmd: cfg.StagedBin, background: true},
+		{name: "warm-launch", cmd: cfg.StagedBin, background: true,
+			env: append(os.Environ(), "MACHINA_DB="+cfg.StagedDB)},
 		{name: "warm-wait", cmd: "sleep", args: []string{strconv.Itoa(int(cfg.WarmWait.Seconds()))}},
 		{name: "warm-kill", cmd: "pkill", args: []string{"-f", cfg.StagedBin}},
 		{name: "seed", cmd: "sqlite3", args: []string{cfg.StagedDB},
 			stdin: seedSQL(seedHistory(cfg.Now), cfg.Now)},
-		{name: "launch", cmd: cfg.StagedBin, background: true},
+		{name: "launch", cmd: cfg.StagedBin, background: true,
+			env: append(os.Environ(), "MACHINA_DB="+cfg.StagedDB)},
 		{name: "launch-wait", cmd: "sleep", args: []string{strconv.Itoa(int(cfg.LaunchWait.Seconds()))}},
 		{name: "focus", cmd: "osascript", args: []string{"-e", focusScript()}},
 		{name: "type", cmd: "osascript", args: []string{"-e", interactionScript(cfg)}, background: true},
@@ -360,6 +365,9 @@ func DemoVideo() error {
 	for _, s := range steps {
 		fmt.Printf("==> %s\n", s.name)
 		cmd := exec.Command(s.cmd, s.args...)
+		if s.env != nil {
+			cmd.Env = s.env
+		}
 		if s.stdin != "" {
 			cmd.Stdin = strings.NewReader(s.stdin)
 		}

@@ -6,6 +6,7 @@ import (
 	"math"
 	"os"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -216,6 +217,25 @@ func TestDemoSteps(t *testing.T) {
 	if cfg.Dir != "bin/demo" || cfg.StagedBin != "bin/demo/machina" || cfg.StagedDB != "bin/demo/machina.db" {
 		t.Fatalf("demo paths must live under bin/demo, got %q / %q / %q",
 			cfg.Dir, cfg.StagedBin, cfg.StagedDB)
+	}
+
+	// Launch steps must point the staged app at the staged DB via the env
+	// override, so it never creates or seeds the real user config db.
+	for _, name := range []string{"warm-launch", "launch"} {
+		s := byName(name)
+		if !slices.Contains(s.env, "MACHINA_DB="+cfg.StagedDB) {
+			t.Fatalf("%s step must set MACHINA_DB=%q in its environment, got %v", name, cfg.StagedDB, s.env)
+		}
+	}
+	// No other step needs an environment override.
+	for _, s := range steps {
+		switch s.name {
+		case "warm-launch", "launch":
+		default:
+			if s.env != nil {
+				t.Errorf("step %q sets an environment but should not: %v", s.name, s.env)
+			}
+		}
 	}
 
 	// Kill steps target the staged binary path only (never a bare process

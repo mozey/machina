@@ -5,7 +5,10 @@
 package main
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -46,6 +49,86 @@ func windowsArtifactName(version string) string {
 
 func linuxArtifactName(version string) string {
 	return fmt.Sprintf("machina-%s-linux-amd64", version)
+}
+
+// tapDirPath returns the local path of the homebrew-tap repo: $TAP_DIR when
+// set, otherwise ../homebrew-tap relative to the repo root (a sibling project).
+func tapDirPath() string {
+	if v := os.Getenv("TAP_DIR"); v != "" {
+		return v
+	}
+	return "../homebrew-tap"
+}
+
+// tapDir returns the tap repo path, erroring when it has not been cloned yet.
+func tapDir() (string, error) {
+	dir := tapDirPath()
+	if _, err := os.Stat(dir); err != nil {
+		return "", fmt.Errorf("tap repo %s does not exist; run `mage tapinit` first", dir)
+	}
+	return dir, nil
+}
+
+// fileSHA256 returns the hex-encoded sha256 digest of the file at path.
+func fileSHA256(path string) (string, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return "", err
+	}
+	defer f.Close()
+	h := sha256.New()
+	if _, err := io.Copy(h, f); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(h.Sum(nil)), nil
+}
+
+// caskTemplate is the Homebrew cask for the machina app; the verbs are the
+// version and sha256. The #{version} occurrences stay as Ruby interpolation on
+// purpose: Homebrew substitutes them with the cask version at install time.
+const caskTemplate = `cask "machina" do
+  version "%s"
+  sha256 "%s"
+
+  url "https://github.com/mozey/machina/releases/download/v#{version}/machina-#{version}-darwin-universal.zip"
+  name "machina"
+  desc "Cross-platform typing tutor inspired by stamina"
+  homepage "https://github.com/mozey/machina"
+
+  livecheck do
+    url "https://github.com/mozey/machina/releases/latest"
+    regex(/machina[._-]v?(\d+(?:\.\d+)+)[._-]darwin(?:-universal)?\.zip/i)
+  end
+
+  app "machina.app"
+end
+`
+
+func caskContent(version, sha string) string {
+	return fmt.Sprintf(caskTemplate, version, sha)
+}
+
+// writeCask generates Casks/machina.rb in the tap repo from the darwin zip in
+// bin/, which must exist (run "mage builddarwin" first).
+func writeCask(dir, version string) error {
+	zipPath := filepath.Join("bin", darwinArtifactName(version))
+	if _, err := os.Stat(zipPath); err != nil {
+		return fmt.Errorf("%s not found; run `mage builddarwin` first", zipPath)
+	}
+	sha, err := fileSHA256(zipPath)
+	if err != nil {
+		return err
+	}
+	casksDir := filepath.Join(dir, "Casks")
+	if err := os.MkdirAll(casksDir, 0o755); err != nil {
+		return err
+	}
+	caskPath := filepath.Join(casksDir, "machina.rb")
+	if err := os.WriteFile(caskPath, []byte(caskContent(version, sha)), 0o644); err != nil {
+		return err
+	}
+	fmt.Println("wrote", caskPath)
+	return nil
 }
 
 // Version prints the version from the VERSION file.
@@ -121,6 +204,142 @@ func BuildAll() error {
 	return BuildLinux()
 }
 
+// TapCask generates Casks/machina.rb in the tap repo for the current version.
+func TapCask() error {
+	v, err := readVersion()
+	if err != nil {
+		return err
+	}
+	dir, err := tapDir()
+	if err != nil {
+		return err
+	}
+	return writeCask(dir, v)
+}
+
+// syncTap verifies the release asset is publicly reachable, writes the cask
+// into the tap repo, and commits+pushes it when it changed. Draft release
+// assets are not publicly reachable, so the check doubles as the "you forgot
+// to publish" guard.
+func syncTap(dir, version string) error {
+	zipPath := filepath.Join("bin", darwinArtifactName(version))
+	if _, err := os.Stat(zipPath); err != nil {
+		return fmt.Errorf("%s not found; run `mage builddarwin` first", zipPath)
+	}
+	url := fmt.Sprintf("https://github.com/mozey/machina/releases/download/v%s/%s",
+		version, darwinArtifactName(version))
+	if err := runCommand("curl", "-fIL", url); err != nil {
+		return fmt.Errorf("release asset not publicly reachable; publish the draft release first (gh release publish v%s)", version)
+	}
+	if err := writeCask(dir, version); err != nil {
+		return err
+	}
+	if err := runCommand("git", "-C", dir, "add", "Casks/machina.rb"); err != nil {
+		return err
+	}
+	// Stage the README too when present, so a first TapInit pushes it instead
+	// of leaving it untracked in the local clone.
+	if _, err := os.Stat(filepath.Join(dir, "README.md")); err == nil {
+		if err := runCommand("git", "-C", dir, "add", "README.md"); err != nil {
+			return err
+		}
+	}
+	// diff --cached --quiet exits non-zero when there are staged changes.
+	if err := runCommand("git", "-C", dir, "diff", "--cached", "--quiet"); err != nil {
+		if err := runCommand("git", "-C", dir, "commit", "-m", "machina "+version); err != nil {
+			return err
+		}
+		return runCommand("git", "-C", dir, "push")
+	}
+	fmt.Println("cask unchanged; nothing to commit")
+	return nil
+}
+
+// TapRelease syncs the cask for the current version to the tap repo and pushes
+// it. The GitHub release must be published first: draft assets are not
+// publicly reachable, so TapRelease fails by design until then.
+func TapRelease() error {
+	v, err := readVersion()
+	if err != nil {
+		return err
+	}
+	dir, err := tapDir()
+	if err != nil {
+		return err
+	}
+	return syncTap(dir, v)
+}
+
+// TapInit performs one-time setup of the mozey/homebrew-tap repo: creates it
+// on GitHub when absent, clones it locally when missing, seeds the README,
+// then syncs the cask for the current version.
+func TapInit() error {
+	v, err := readVersion()
+	if err != nil {
+		return err
+	}
+	dir := tapDirPath()
+	if err := runCommand("gh", "repo", "view", "mozey/homebrew-tap"); err != nil {
+		if err := runCommand("gh", "repo", "create", "mozey/homebrew-tap", "--public"); err != nil {
+			return err
+		}
+	}
+	if _, err := os.Stat(dir); err != nil {
+		if err := runCommand("git", "clone", "https://github.com/mozey/homebrew-tap", dir); err != nil {
+			return err
+		}
+	}
+	readmePath := filepath.Join(dir, "README.md")
+	if _, err := os.Stat(readmePath); err != nil {
+		// MkdirAll is a no-op when the clone already created the dir.
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			return err
+		}
+		readme := `Homebrew tap for mozey's projects.
+
+- **[machina](https://github.com/mozey/machina)**
+
+  ` + "```sh" + `
+  brew install --cask --no-quarantine mozey/tap/machina
+  ` + "```" + `
+`
+		if err := os.WriteFile(readmePath, []byte(readme), 0o644); err != nil {
+			return err
+		}
+	}
+	return syncTap(dir, v)
+}
+
+// releaseNotes returns the markdown body for the GitHub release of version.
+// It leads with the install routes that avoid the macOS Gatekeeper warning
+// (Homebrew tap and curl; neither sets the quarantine attribute), with the
+// browser-download fallback last. gh prepends this body to the generated notes.
+func releaseNotes(version string) string {
+	body := `## Install (macOS)
+
+**Homebrew — no Gatekeeper warning:**
+
+` + "```sh" + `
+brew install --cask --no-quarantine mozey/tap/machina
+` + "```" + `
+
+(` + "`--no-quarantine`" + ` is needed because Homebrew quarantines cask downloads by default; without it macOS blocks the ad-hoc-signed app.)
+
+**Direct download with curl — no Gatekeeper warning** (curl does not set the quarantine attribute):
+
+` + "```sh" + `
+curl -fLO https://github.com/mozey/machina/releases/download/v<version>/machina-<version>-darwin-universal.zip
+unzip machina-<version>-darwin-universal.zip
+open machina.app
+` + "```" + `
+
+**Browser download — macOS Gatekeeper will warn** ("cannot verify the developer"; "damaged and can't be opened" on Sequoia+). After unzipping, either run ` + "`xattr -dr com.apple.quarantine machina.app`" + `, or open System Settings → Privacy & Security → "Open Anyway" (right-click → Open does not work for unsigned apps on macOS Sequoia and later).
+
+Windows and Linux artifacts are attached to this release; see the README for Linux runtime requirements.
+`
+	return strings.ReplaceAll(body, "<version>", version)
+}
+
 // Release tags the version (unless the tag already exists), builds all
 // artifacts, and creates a draft GitHub release with them attached.
 func Release() error {
@@ -144,9 +363,19 @@ func Release() error {
 		return err
 	}
 	// gh prints the release URL on stdout, which execRunner streams through.
+	// The notes body leads with the install instructions; gh prepends it to
+	// the auto-generated notes.
+	if err := os.MkdirAll("bin", 0o755); err != nil {
+		return err
+	}
+	notesPath := filepath.Join("bin", fmt.Sprintf("release-notes-%s.md", v))
+	if err := os.WriteFile(notesPath, []byte(releaseNotes(v)), 0o644); err != nil {
+		return err
+	}
 	return runCommand("gh", "release", "create", tag,
 		"--draft", "--generate-notes",
 		"--title", "machina "+tag,
+		"--notes-file", notesPath,
 		filepath.Join("bin", darwinArtifactName(v)),
 		filepath.Join("bin", windowsArtifactName(v)),
 		filepath.Join("bin", linuxArtifactName(v)))

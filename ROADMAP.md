@@ -4,11 +4,17 @@
 
 - [ ] 2026-12-13 Hide non-essential keys on the on-screen keyboard (letters, digits, space, shifts, backspace, enter only) — spec/2026-12-13-hide-non-letter-keys.md
 
+- [ ] 2026-12-13 Hide non-essential keys on the on-screen keyboard (letters, digits, space, shifts, backspace, enter only) — spec/2026-12-13-hide-non-letter-keys.md
+
 - [ ] 2026-12-13 Custom finger positioning: rename Mozey → Custom (default = mozey layout), reset-to-default, gear-button click-to-assign editor, dynamic "Scales — Custom positioning" lesson — spec/2026-12-13-custom-finger-positioning.md
 
 ## In progress
 
 ## Done
+
+- [x] 2026-12-17 Homebrew tap distribution: `mozey/homebrew-tap` cask synced by `mage tapinit`/`tapcask`/`taprelease`, release install notes, README download docs (free code-signing story) — spec/done/2026-12-17-homebrew-tap-distribution.md
+
+- [x] 2026-12-17 Store machina.db in the user config directory (`os.UserConfigDir()/machina`), `MACHINA_DB` override, one-time legacy copy, demo-pipeline env — **prerequisite for the tap plan** — spec/done/2026-12-17-db-user-config-dir.md
 
 - [x] 2026-12-12 Wireframe hands flanking the keyboard, active finger outlined yellow — spec/done/2026-12-12-wireframe-hands.md
 
