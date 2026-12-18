@@ -31,7 +31,7 @@ Styling is [Tailwind CSS](https://tailwindcss.com/) utility classes with [daisyU
 
 ## Deno + Vite
 
-The frontend toolchain runs on [Deno](https://deno.com/) — there is no Node.js or npm in any workflow. `frontend/deno.json` declares dependencies (`npm:` imports) and tasks; [Vite](https://vite.dev/) drives the dev server and builds, using [esbuild](https://esbuild.github.io/) for TypeScript transforms. Wails bindings are consumed as Deno imports. Workflows that differ from standard Wails are listed in the README.
+The frontend toolchain runs on [Deno](https://deno.com/) — there is no Node.js or npm in any workflow. `frontend/deno.json` declares dependencies (`npm:` imports) and tasks; [Vite](https://vite.dev/) drives the dev server and builds, using [esbuild](https://esbuild.github.io/) for TypeScript transforms. Wails bindings are consumed as Deno imports. Workflows that differ from standard Wails are listed [below](#workflows-that-differ-from-standard-wails-nodenpm).
 
 > **Note:** Deno Land joined Cloudflare (announced 2026-10-09). The company will maintain the runtime with monthly bug and security releases only until around October 2027, after which its development ends. The runtime remains open source, and the plan for this project is to keep using Deno if a successor maintainer takes over its development; otherwise the frontend toolchain will need to migrate off it before support ends.
 
@@ -58,3 +58,79 @@ The full cycle for regenerating the demo GIF:
 2. `mage demovideo` — rebuilds, stages a throwaway DB, records the scripted session, and regenerates `docs/demo.gif` plus `bin/demo.mp4`.
 3. Review the GIF (commit it; the README embeds it at the top).
 4. `mage recordingPermsRevoke` — strips all three grants from that host again.
+
+## Workflows that differ from standard Wails (Node/npm)
+
+This repo uses **Deno + Vite** instead of Node.js/npm, which changes a few standard Wails workflows. These are intentional deviations; keep them consistent as the project grows.
+
+| Standard Wails (Node) workflow | This repo |
+| --- | --- |
+| `npm install` (or `npm run dev`) | `deno install` / `deno task dev` in `frontend/` |
+| `wails3 dev` with npm | `wails3 task dev` (wraps the Deno frontend via `build/Taskfile.yml`) |
+| `package.json` + `package-lock.json` | `frontend/deno.json` + `frontend/deno.lock` |
+| Node bindings generated via `wails3 generate bindings` | `wails3 generate bindings -ts` (TypeScript output), consumed as Deno imports (`frontend/bindings/`) |
+| Vite config lives in `vite.config.js`/`.ts` | `frontend/vite.config.ts`, loaded by Deno |
+| Build/package via Task directly | `mage builddarwin` / `mage buildwindows` / `mage buildlinux` / `mage buildall` (Mage wraps `wails3 task`; targets are lowercase) |
+| Publishing a Homebrew cask (no standard-Wails equivalent) | `mage tapinit` / `mage tapcask` / `mage taprelease` sync the generated `Casks/machina.rb` to the `mozey/homebrew-tap` repo |
+
+Key points:
+
+- There is **no `npm` / `npx` / `node`** in any workflow; use `deno task`.
+- Frontend scripts/tasks are defined in `frontend/deno.json`, not `package.json`.
+- The native app is still launched with `wails3 task dev`, which internally runs the Deno-based Vite dev server.
+- See `build/Taskfile.yml` for how `install:frontend:deps`, `build:frontend`, and `dev:frontend` dispatch to the Deno runner.
+
+## Release
+
+Releases are driven by [Mage](https://magefile.org/) targets in `Magefile.go`, which wrap the per-platform `wails3 task` targets under `build/`. The version comes from the `VERSION` file at the repo root; bump it before cutting a release.
+
+```sh
+# from $PRO_PATH/machina
+
+# Build both release artifacts into bin/
+mage buildall
+
+# Create the git tag and a DRAFT GitHub release with the artifacts attached.
+# Requires gh (https://cli.github.com/) with `gh auth login` done at least once.
+mage release
+```
+
+`mage release` creates the `v<version>` git tag (unless it already exists), pushes the tag to `origin`, builds all artifacts, then runs `gh release create` with `--draft --generate-notes` for manual review before publishing. Artifacts:
+
+- `bin/machina-<version>-darwin-universal.zip` — the macOS universal `.app` bundle zipped with `ditto` (preserves the bundle layout and resource forks)
+- `bin/machina-<version>-windows-amd64.exe` — the Windows executable
+- `bin/machina-<version>-linux-amd64` — the Linux executable (raw ELF binary; requires GTK 3 + WebKitGTK 4.1 runtime libraries on the target distro, which desktop distros ship by default)
+
+The Linux artifact cross-compiles via Docker (`build/linux/Taskfile.yml`), since Linux needs CGO for the GTK/WebKit webview. One-time setup on an Apple Silicon Mac:
+
+```sh
+# Build the linux/amd64 variant of the wails-cross image (~800MB download,
+# ~4GB on disk). The stock setup:docker image is built for the host arch
+# (arm64), whose native gcc cannot emit amd64 code.
+docker build --platform linux/amd64 --load -t wails-cross-amd64 \
+  -f build/docker/Dockerfile.cross build/docker/
+```
+
+`mage buildlinux` fails with a clear "Docker image 'wails-cross-amd64' not found" error when this image is missing. macOS and Windows builds never use Docker (native CGO and CGO-free cross-compilation respectively).
+
+### Publishing to the Homebrew tap
+
+The macOS cask lives in the separate `mozey/homebrew-tap` GitHub repo (a Homebrew tap must be a repo named `homebrew-tap`). The cask source of truth is generated in this repo and synced to the tap by Mage targets — never hand-edited in the tap repo. One-time setup:
+
+```sh
+# Creates mozey/homebrew-tap on GitHub when absent, clones it into $TAP_DIR
+# (default ../homebrew-tap, a sibling of this repo), seeds the README, and
+# pushes the cask. Requires gh (https://cli.github.com/) auth.
+mage tapinit
+```
+
+Per release, after the draft release is reviewed and published:
+
+```sh
+mage release                        # creates the draft release
+# review the draft on GitHub, then publish it
+gh release publish v$(cat VERSION)
+mage taprelease                     # syncs Casks/machina.rb to the tap and pushes
+```
+
+`mage taprelease` verifies the release asset is publicly reachable first: draft release assets are not, so it fails with a reminder to publish the draft before it will sync the cask. Re-running it for an unchanged version is a no-op (no empty commit, no push). Set `TAP_DIR` to override the tap repo location (default `../homebrew-tap`). `mage tapcask` regenerates the cask locally without the reachability check or git operations.

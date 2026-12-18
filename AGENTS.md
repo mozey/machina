@@ -8,9 +8,10 @@
 
 ## Project docs to keep current
 
-- `README.md` contains a list of **workflows that differ from standard Wails
-  (Node/npm) workflows** (this repo uses Deno + Vite). When the project adds,
-  removes, or changes a workflow, update that README list in the same change.
+- `ARCHITECTURE.md` contains a list of **workflows that differ from standard
+  Wails (Node/npm) workflows** (this repo uses Deno + Vite). When the project
+  adds, removes, or changes a workflow, update that ARCHITECTURE.md list in the
+  same change.
 
 ## No local paths in versioned docs
 
