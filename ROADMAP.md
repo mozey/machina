@@ -4,7 +4,7 @@
 
 - [ ] 2026-12-13 Hide non-essential keys on the on-screen keyboard (letters, digits, space, shifts, backspace, enter only) — spec/2026-12-13-hide-non-letter-keys.md
 
-- [ ] 2026-12-13 Hide non-essential keys on the on-screen keyboard (letters, digits, space, shifts, backspace, enter only) — spec/2026-12-13-hide-non-letter-keys.md
+- [ ] 2026-12-18 Squircle app icon: re-plate the coin artwork on the Apple macOS icon grid (824×824 body, ≈185 corner radius) so the Dock icon matches other macOS apps; SVG source + Deno render script + regenerated .icns/.ico/Assets.car — spec/2026-12-18-squircle-app-icon.md
 
 - [ ] 2026-12-13 Custom finger positioning: rename Mozey → Custom (default = mozey layout), reset-to-default, gear-button click-to-assign editor, dynamic "Scales — Custom positioning" lesson — spec/2026-12-13-custom-finger-positioning.md
 
